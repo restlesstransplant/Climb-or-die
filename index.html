@@ -482,6 +482,22 @@
       border: 1.5px dashed #7E8A77;
       box-shadow: none;
     }
+    .by-chip {
+      border: 1.5px solid #CFCBC0;
+      background: #FFFFFF;
+      color: #43503F;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .by-chip.active {
+      background: #43503F;
+      border-color: #43503F;
+      color: #FFFFFF;
+    }
     /* === ROA INSPIRED TYPOGRAPHY & ORIGINAL ALPINE MARK === */
     .roa-brand-row {
       display: flex;
@@ -629,9 +645,9 @@
           </label>
 
           <div class="form-grid">
-            <div id="shotByWrap" class="form-full" style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
-              <label for="shotByMember" style="font-size:12px;font-weight:800;color:var(--slate);white-space:nowrap;">올린 멤버</label>
-              <select id="shotByMember" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:var(--ink);font-family:inherit;"></select>
+            <div id="shotByWrap" class="form-full" style="margin-bottom:2px;">
+              <div style="font-size:12px;font-weight:800;color:var(--slate);margin-bottom:6px;">올린 멤버 <span style="font-size:10px;font-weight:700;color:var(--muted);">(여러 명 선택 가능 · 랭킹 반영)</span></div>
+              <div id="shotByChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
             </div>
             <input type="text" id="shotCourse" placeholder="코스 (예: 백운대 왕복)" />
             <input type="date" id="shotDate" />
@@ -841,16 +857,44 @@
     </div>
   </div>
 
-  <!-- 사진 크게 보기 모달 -->
+  <!-- 사진 크게 보기 / 수정 모달 -->
   <div id="shotModal" class="overlay hidden" role="dialog" aria-label="인증샷 상세">
     <div class="modal-card">
       <img id="modalImg" class="modal-img" alt="인증샷" style="display:none;" />
-      <h3 class="modal-title" id="modalTitle"></h3>
-      <div class="modal-meta" id="modalMeta"></div>
-      <div class="modal-memo" id="modalMemo" style="display:none;"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" class="btn btn-ghost" id="modalDelBtn">삭제</button>
-        <button type="button" class="btn" id="modalCloseBtn">닫기</button>
+      <div id="modalViewBox">
+        <h3 class="modal-title" id="modalTitle"></h3>
+        <div class="modal-meta" id="modalMeta"></div>
+        <div class="modal-memo" id="modalMemo" style="display:none;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="modalDelBtn">삭제</button>
+          <button type="button" class="btn btn-ghost" id="modalEditBtn" style="border-color:#43503F;color:#222B24;">수정</button>
+          <button type="button" class="btn" id="modalCloseBtn">닫기</button>
+        </div>
+      </div>
+      <div id="modalEditBox" style="display:none;">
+        <h3 class="modal-title" style="margin-bottom:8px;">인증샷 기록 수정</h3>
+        <div id="modalEditByWrap" style="margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:800;color:var(--slate);margin-bottom:5px;">함께 오른 멤버 (여러 명 선택 가능)</div>
+          <div id="modalEditByChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <input type="text" id="editShotCourse" placeholder="코스" />
+          <input type="date" id="editShotDate" />
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="number" id="editShotDist" step="0.1" placeholder="거리" style="width:100%;padding-right:34px;" />
+            <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">km</span>
+          </div>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="number" id="editShotHrs" step="0.1" placeholder="소요" style="width:100%;padding-right:30px;" />
+            <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">hr</span>
+          </div>
+          <input type="text" id="editShotWxNote" class="form-full" placeholder="기온·날씨 메모" />
+          <textarea id="editShotMemo" class="form-full" placeholder="한 줄 기록"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="modalEditCancelBtn">취소</button>
+          <button type="button" class="btn" id="modalEditSaveBtn">수정 저장</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1773,6 +1817,52 @@
       });
     }
 
+    function getShotByList(s) {
+      if (!s) return [];
+      if (Array.isArray(s.byList)) return s.byList.filter(Boolean);
+      if (s.by) return [s.by];
+      return [];
+    }
+    function formatShotByLabel(s) {
+      if (!s || (s.space || "group") !== "group") return "";
+      const ids = getShotByList(s);
+      if (!ids.length) return "";
+      const members = getMembers();
+      const names = ids.map(id => {
+        const mb = members.find(x => x.id === id);
+        return mb ? mb.name : "";
+      }).filter(Boolean);
+      return names.length ? ` · ${names.join(", ")}` : "";
+    }
+    function loadSelectedByList() {
+      try {
+        const arr = JSON.parse(sessionStorage.getItem("hk4:lastByList") || "[]");
+        return Array.isArray(arr) ? arr.filter(Boolean) : [];
+      } catch (_) { return []; }
+    }
+    function saveSelectedByList(arr) {
+      try { sessionStorage.setItem("hk4:lastByList", JSON.stringify(arr)); } catch (_) {}
+    }
+    function renderMemberChips(containerEl, selectedSet, onChange) {
+      if (!containerEl) return;
+      containerEl.innerHTML = "";
+      getMembers().forEach(mb => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "by-chip" + (selectedSet.has(mb.id) ? " active" : "");
+        b.textContent = mb.name;
+        b.addEventListener("click", () => {
+          if (selectedSet.has(mb.id)) selectedSet.delete(mb.id);
+          else selectedSet.add(mb.id);
+          b.classList.toggle("active", selectedSet.has(mb.id));
+          if (onChange) onChange(Array.from(selectedSet));
+        });
+        containerEl.appendChild(b);
+      });
+    }
+    let selectedUploadBy = new Set(loadSelectedByList());
+    let modalEditBy = new Set();
+
     function renderMountainView() {
       renderMtTabs();
       document.getElementById("sortOrderBtn").textContent = sortOrder === "desc" ? "정렬: 최신순" : "정렬: 오래된순";
@@ -1839,14 +1929,11 @@
 
       document.getElementById("shotFormTitle").textContent = `${spaceLabel(activeSpace)} · ${m.name} 인증샷`;
       const byWrap = document.getElementById("shotByWrap");
-      const bySel = document.getElementById("shotByMember");
-      if (byWrap && bySel) {
+      const byChips = document.getElementById("shotByChips");
+      if (byWrap && byChips) {
         if (activeSpace === "group") {
-          const prevVal = bySel.value || sessionStorage.getItem("hk4:lastBy") || "";
-          const mOpts = getMembers().map(mb => `<option value="${mb.id}">${escapeHtml(mb.name)}</option>`).join("");
-          bySel.innerHTML = `<option value="">단체 기록만 (랭킹 제외)</option>` + mOpts;
-          if ([...bySel.options].some(o => o.value === prevVal)) bySel.value = prevVal;
-          byWrap.style.display = "flex";
+          renderMemberChips(byChips, selectedUploadBy, (arr) => saveSelectedByList(arr));
+          byWrap.style.display = "block";
         } else {
           byWrap.style.display = "none";
         }
@@ -1871,8 +1958,7 @@
           const card = document.createElement("div");
           card.className = "shot-card";
           const wxLabel = [s.wx, s.wxNote].filter(Boolean).join(" · ") || "날씨 미기록";
-          const byObj = s.by ? getMembers().find(mb => mb.id === s.by) : null;
-          const byLabel = (s.space === "group" && byObj) ? ` · ${byObj.name}` : "";
+          const byLabel = formatShotByLabel(s);
           card.innerHTML = `
             <div class="shot-img-wrap">
               ${s.img ? `<img src="${s.img}" alt="${escapeHtml(s.course || m.name)}" />` : `<span style="font-size:12px;font-weight:800;color:var(--muted);">${escapeHtml(m.peak)}</span>`}
@@ -1945,12 +2031,10 @@
         const pubUrl = await uploadShotPhoto(id, pendingImgBlob);
         if (pubUrl) imgField = pubUrl;
       }
-      const bySel = document.getElementById("shotByMember");
-      const byVal = activeSpace === "group" ? ((bySel && bySel.value) || "") : activeSpace;
-      if (activeSpace === "group" && byVal) sessionStorage.setItem("hk4:lastBy", byVal);
+      const byList = activeSpace === "group" ? Array.from(selectedUploadBy) : [activeSpace];
       try {
         localStorage.setItem("hs:" + id, JSON.stringify({
-          id, space: activeSpace, by: byVal, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: imgField, created: Date.now()
+          id, space: activeSpace, by: byList[0] || "", byList, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: imgField, created: Date.now()
         }));
       } catch (_) { showToast("저장 공간이 부족해요. 예전 사진 몇 장을 지워 줘!"); return; }
       pendingImg = "";
@@ -1972,15 +2056,66 @@
       if (s.img) { img.src = s.img; img.style.display = "block"; }
       else img.style.display = "none";
       const wxLine = [s.wx, s.wxNote].filter(Boolean).join(" · ");
-      const byObj = s.by ? getMembers().find(mb => mb.id === s.by) : null;
-      const byTxt = (s.space === "group" && byObj) ? ` · ${byObj.name}` : "";
+      const byTxt = formatShotByLabel(s);
       document.getElementById("modalTitle").textContent = `${mtName} · ${s.course || ""}`;
       document.getElementById("modalMeta").textContent = `${spaceLabel(s.space || "group")}${byTxt} · ${s.date || ""} · ${s.dist || 0}km · ${s.hrs || 0}시간` + (wxLine ? ` · ${wxLine}` : "");
       const memo = document.getElementById("modalMemo");
       if (s.memo) { memo.textContent = s.memo; memo.style.display = "block"; }
       else memo.style.display = "none";
+      document.getElementById("modalViewBox").style.display = "block";
+      document.getElementById("modalEditBox").style.display = "none";
       document.getElementById("shotModal").classList.remove("hidden");
     }
+    document.getElementById("modalEditBtn").addEventListener("click", () => {
+      if (!modalShotId) return;
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem("hs:" + modalShotId) || "null"); } catch (_) {}
+      if (!s) return;
+      const isGroup = (s.space || "group") === "group";
+      const editByWrap = document.getElementById("modalEditByWrap");
+      if (isGroup) {
+        modalEditBy = new Set(getShotByList(s));
+        renderMemberChips(document.getElementById("modalEditByChips"), modalEditBy);
+        editByWrap.style.display = "block";
+      } else {
+        editByWrap.style.display = "none";
+      }
+      document.getElementById("editShotCourse").value = s.course || "";
+      document.getElementById("editShotDate").value = s.date || "";
+      document.getElementById("editShotDist").value = String(s.dist ?? 0);
+      document.getElementById("editShotHrs").value = String(s.hrs ?? 0);
+      document.getElementById("editShotWxNote").value = s.wxNote || "";
+      document.getElementById("editShotMemo").value = s.memo || "";
+      document.getElementById("modalViewBox").style.display = "none";
+      document.getElementById("modalEditBox").style.display = "block";
+    });
+    document.getElementById("modalEditCancelBtn").addEventListener("click", () => {
+      document.getElementById("modalEditBox").style.display = "none";
+      document.getElementById("modalViewBox").style.display = "block";
+    });
+    document.getElementById("modalEditSaveBtn").addEventListener("click", () => {
+      if (!modalShotId) return;
+      const key = "hs:" + modalShotId;
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
+      if (!s) return;
+      s.course = document.getElementById("editShotCourse").value.trim() || s.course;
+      s.date = document.getElementById("editShotDate").value || s.date;
+      s.dist = parseFloat(document.getElementById("editShotDist").value || "0") || 0;
+      s.hrs = parseFloat(document.getElementById("editShotHrs").value || "0") || 0;
+      s.wxNote = document.getElementById("editShotWxNote").value.trim();
+      s.memo = document.getElementById("editShotMemo").value.trim();
+      if ((s.space || "group") === "group") {
+        const arr = Array.from(modalEditBy);
+        s.byList = arr;
+        s.by = arr[0] || "";
+      }
+      localStorage.setItem(key, JSON.stringify(s));
+      const mtObj = getAllMountains()[s.mt] || MOUNTAINS.bukhan;
+      openModal(s, mtObj ? mtObj.name : "");
+      refreshAll();
+      showToast("인증샷 기록을 수정했어요!");
+    });
     document.getElementById("modalCloseBtn").addEventListener("click", () => document.getElementById("shotModal").classList.add("hidden"));
     document.getElementById("shotModal").addEventListener("click", (e) => { if (e.target.id === "shotModal") document.getElementById("shotModal").classList.add("hidden"); });
     document.getElementById("modalDelBtn").addEventListener("click", () => {
@@ -2420,8 +2555,8 @@
           try {
             const d = JSON.parse(localStorage.getItem(k));
             const dsp = (d && d.space) || "group";
-            const dby = (d && d.by) || "";
-            const match = (sp === "group") ? (dsp === "group") : (dsp === sp || (dsp === "group" && dby === sp));
+            const dbyList = getShotByList(d);
+            const match = (sp === "group") ? (dsp === "group") : (dsp === sp || (dsp === "group" && dbyList.includes(sp)));
             if (!match) continue;
             shots++;
             if (d && d.mt) mts.add(d.mt);
