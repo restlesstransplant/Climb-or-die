@@ -485,14 +485,23 @@
     .hero-top > div:first-child { min-width: 0; }
     .hero-title {
       font-family: 'Black Han Sans', 'Barlow Condensed', 'Pretendard', sans-serif;
-      font-size: clamp(19px, 5.2vw, 32px);
+      font-size: clamp(23px, 6.6vw, 42px);
       font-weight: 400;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.04em;
       line-height: 1.05;
       white-space: nowrap;
       color: #F6F4EE;
     }
-    @media (max-width: 350px) { .hero-title { font-size: 16px; } }
+    @media (max-width: 480px) {
+      .hero-top { gap: 6px; }
+      .hero-top > div:last-child .room-pill {
+        font-size: 10px;
+        padding: 4px 8px;
+        min-height: 28px;
+        letter-spacing: 0;
+      }
+    }
+    @media (max-width: 350px) { .hero-title { font-size: 18px; } }
     .main-btn, .sub-btn, .mode-btn, .sec-title, .stat-lbl {
       font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
       letter-spacing: 0.08em;
