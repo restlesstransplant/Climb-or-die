@@ -1,4 +1,4 @@
-const CACHE_NAME = 'climb-or-die-v9';
+const CACHE_NAME = 'climb-or-die-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -30,6 +30,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
+  // Live sync API / realtime / storage (Supabase): never touch the static cache, go straight to network.
+  if (url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')) return;
+
   // App shell (same origin): network-first, cache fallback so it still opens offline.
   if (url.origin === self.location.origin) {
     event.respondWith(
@@ -47,6 +50,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Supabase JS SDK from jsDelivr: bypass the static font cache (network only).
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.indexOf('/npm/@supabase/') !== -1) return;
 
   // Web fonts (Google Fonts / jsDelivr Pretendard): cache-first, cached on first successful load.
   if (FONT_HOSTS.includes(url.hostname)) {

@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>오르거나 죽거나</title>
-  <meta name="description" content="오르거나 죽거나 · CLIMB OR DIE — 북한산·관악산 산행일지, 장비 체크리스트, 산악 날씨, 명산 도장 랭킹." />
+  <title>오르거나 뻔뻔하거나</title>
+  <meta name="description" content="오르거나 뻔뻔하거나 · CLIMB OR NO SHAME — 북한산·관악산 산행일지, 장비 체크리스트, 산악 날씨, 명산 도장 랭킹." />
   <meta name="theme-color" content="#222B24" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="오르거나 죽거나" />
+  <meta name="apple-mobile-web-app-title" content="오르거나 뻔뻔하거나" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -482,15 +482,17 @@
       color: #EAE4D4;
       text-transform: uppercase;
     }
+    .hero-top > div:first-child { min-width: 0; }
     .hero-title {
       font-family: 'Black Han Sans', 'Barlow Condensed', 'Pretendard', sans-serif;
-      font-size: clamp(26px, 7.6vw, 36px);
+      font-size: clamp(19px, 5.2vw, 32px);
       font-weight: 400;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
       line-height: 1.05;
       white-space: nowrap;
       color: #F6F4EE;
     }
+    @media (max-width: 350px) { .hero-title { font-size: 17px; } }
     .main-btn, .sub-btn, .mode-btn, .sec-title, .stat-lbl {
       font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
       letter-spacing: 0.08em;
@@ -516,9 +518,9 @@
               <path d="M2 25L15 3L22.5 16L26.5 10L34 25" stroke="#EAE4D4" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"/>
               <line x1="15" y1="3" x2="18.2" y2="8.5" stroke="#B24624" stroke-width="3"/>
             </svg>
-            <div class="hero-kicker">CLIMB OR DIE · V1</div>
+            <div class="hero-kicker">CLIMB OR NO SHAME · V1</div>
           </div>
-          <h1 class="hero-title">오르거나 죽거나</h1>
+          <h1 class="hero-title">오르거나 뻔뻔하거나</h1>
           <div class="hero-sub" id="heroSub">공용 단체방 · 멤버 4명 기록 공유</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0;">
@@ -578,7 +580,7 @@
       <div id="sub-album" style="display:none;">
         <div class="card">
           <div class="sec-head">
-            <h2 class="sec-title" id="shotFormTitle">인증샷 올리기</h2>
+            <h2 class="sec-title" id="shotFormTitle">인증샷 등록</h2>
           </div>
 
           <label class="photo-drop" for="shotFile">
@@ -717,6 +719,7 @@
     <!-- 항상 보이는 맨 아래 날씨 · 일출/일몰 요약 바 -->
     <footer id="bottomWxBar" style="margin-top:6px;background:var(--slate);color:#EAE4D4;border-radius:14px;padding:11px 13px;border:1.5px solid #181F1A;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;">
       <span id="bottomWxText">북한산 -3°C (체감 -11°C) · 대체로 맑음</span>
+      <span id="syncBadge" title="실시간 동기화 상태" style="font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:0.08em;padding:3px 8px;border-radius:999px;background:#313C33;color:#9EA89A;border:1px solid #445046;white-space:nowrap;">● LOCAL ONLY</span>
       <span id="bottomSunText" style="color:#B7C1B2;font-variant-numeric:tabular-nums;">일출 07:45 · 일몰 17:19</span>
     </footer>
     <div class="attr-note" style="margin:6px 0 4px;">
@@ -824,6 +827,7 @@
       <button type="button" class="btn" id="installModalClose" style="width:100%;">확인</button>
     </div>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const DEFAULT_MEMBERS = [
       { id: "m1", name: "뉴질랜드 인", pinHash: "" },
@@ -831,6 +835,241 @@
       { id: "m3", name: "대구 사람", pinHash: "" },
       { id: "m4", name: "강북 사람", pinHash: "" }
     ];
+
+    /* ================= v10 · Supabase 실시간 공유 동기화 =================
+       public.crew_kv (key text pk, value text, updated_at) + Storage bucket climb-photos
+       - 공유 데이터 키(mb:/um:/hs:/gc:/ug:/m100:/s:)만 동기화
+       - 화면 상태(hk4:* in sessionStorage, activeSpace 등)는 기기별 로컬 유지
+       - 오프라인에서는 기존 localStorage 캐시로 그대로 동작 (LOCAL ONLY)
+       공개(publishable) 키만 사용하고 비밀 키는 절대 넣지 않는다. */
+    const SUPABASE_URL = "https://frglvgtlxffpmtpghkrn.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_yW8H35UwAgA9JZAHelgMpQ_YgwvhGlH";
+    const PHOTO_BUCKET = "climb-photos";
+    const CREW_TABLE = "crew_kv";
+    const SYNC_PREFIXES = ["mb:", "um:", "hs:", "gc:", "ug:", "m100:", "s:"];
+    const SYNC_BOOTSTRAP_FLAG = "hk4:syncedOnce"; // 기기 로컬 전용(클라우드로 안 올라감)
+
+    function isSyncedKey(k) {
+      return typeof k === "string" && SYNC_PREFIXES.some(p => k.indexOf(p) === 0);
+    }
+
+    const _origGetItem = Storage.prototype.getItem;
+    const _origSetItem = Storage.prototype.setItem;
+    const _origRemoveItem = Storage.prototype.removeItem;
+
+    let sbClient = null;
+    let liveSyncUp = false;
+    let isApplyingRemote = false;
+    let liveChannel = null;
+    const pendingOps = new Map(); // key -> { type: "upsert"|"delete", value? }
+    let refreshTimer = null;
+    let retryTimer = null;
+
+    function scheduleLiveRefresh() {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => { try { refreshAll(); } catch (_) {} }, 120);
+    }
+
+    function setSyncBadge(state) {
+      const el = document.getElementById("syncBadge");
+      if (!el) return;
+      if (state === "live") {
+        el.textContent = "● LIVE SYNC";
+        el.style.background = "#43503F"; el.style.color = "#DCE1D8"; el.style.borderColor = "#687863";
+      } else {
+        el.textContent = "● LOCAL ONLY";
+        el.style.background = "#313C33"; el.style.color = "#9EA89A"; el.style.borderColor = "#445046";
+      }
+    }
+
+    async function pushOp(key, op) {
+      if (!sbClient) return false;
+      try {
+        if (op.type === "delete") {
+          const { error } = await sbClient.from(CREW_TABLE).delete().eq("key", key);
+          if (error) throw error;
+        } else {
+          const { error } = await sbClient.from(CREW_TABLE).upsert(
+            { key, value: String(op.value), updated_at: new Date().toISOString() },
+            { onConflict: "key" }
+          );
+          if (error) throw error;
+        }
+        return true;
+      } catch (_) { return false; }
+    }
+
+    function scheduleRetry() {
+      if (retryTimer) return;
+      retryTimer = setTimeout(() => { retryTimer = null; flushPendingOps(); }, 15000);
+    }
+
+    async function flushPendingOps() {
+      if (!sbClient || !pendingOps.size) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const entries = Array.from(pendingOps.entries());
+      for (const [key, op] of entries) {
+        const ok = await pushOp(key, op);
+        if (ok && pendingOps.get(key) === op) pendingOps.delete(key);
+        if (!ok) { scheduleRetry(); break; }
+      }
+    }
+
+    function queueLocalChange(key, op) {
+      pendingOps.set(key, op);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) { scheduleRetry(); return; }
+      pushOp(key, op).then(ok => {
+        if (ok) { if (pendingOps.get(key) === op) pendingOps.delete(key); }
+        else scheduleRetry();
+      });
+    }
+
+    // localStorage 쓰기/삭제를 가로채 공유 키만 crew_kv로 upsert/delete (원격 반영 중에는 재전송 안 함)
+    Storage.prototype.setItem = function (k, v) {
+      _origSetItem.call(this, k, v);
+      if (this === window.localStorage && isSyncedKey(k) && !isApplyingRemote) {
+        queueLocalChange(k, { type: "upsert", value: String(v) });
+      }
+    };
+    Storage.prototype.removeItem = function (k) {
+      _origRemoveItem.call(this, k);
+      if (this === window.localStorage && isSyncedKey(k) && !isApplyingRemote) {
+        queueLocalChange(k, { type: "delete" });
+      }
+    };
+
+    function applyRemoteSet(key, value) {
+      if (!isSyncedKey(key)) return;
+      if (pendingOps.has(key)) return; // 아직 못 보낸 내 변경이 우선
+      const cur = _origGetItem.call(window.localStorage, key);
+      if (cur === value) return;
+      isApplyingRemote = true;
+      try { _origSetItem.call(window.localStorage, key, value); } catch (_) {}
+      isApplyingRemote = false;
+      scheduleLiveRefresh();
+    }
+
+    function applyRemoteDelete(key) {
+      if (!isSyncedKey(key)) return;
+      if (pendingOps.has(key)) return;
+      if (_origGetItem.call(window.localStorage, key) === null) return;
+      isApplyingRemote = true;
+      try { _origRemoveItem.call(window.localStorage, key); } catch (_) {}
+      isApplyingRemote = false;
+      scheduleLiveRefresh();
+    }
+
+    async function initialPullFromCloud() {
+      if (!sbClient) { setSyncBadge("local"); return; }
+      try {
+        const { data, error } = await sbClient.from(CREW_TABLE).select("key,value");
+        if (error) throw error;
+        const remote = {};
+        (data || []).forEach(r => { if (r && isSyncedKey(r.key)) remote[r.key] = r.value; });
+        let changed = false;
+        isApplyingRemote = true;
+        try {
+          Object.keys(remote).forEach(k => {
+            if (_origGetItem.call(window.localStorage, k) !== remote[k]) {
+              try { _origSetItem.call(window.localStorage, k, remote[k]); changed = true; } catch (_) {}
+            }
+          });
+        } finally { isApplyingRemote = false; }
+        // 최초 1회: 이 기기에 v9 이하 때부터 있던 로컬 데이터를 클라우드로 올려준다
+        if (_origGetItem.call(window.localStorage, SYNC_BOOTSTRAP_FLAG) !== "1") {
+          const localOnly = [];
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const k = window.localStorage.key(i);
+            if (!k || !isSyncedKey(k) || Object.prototype.hasOwnProperty.call(remote, k)) continue;
+            localOnly.push(k);
+          }
+          for (const k of localOnly) {
+            const op = { type: "upsert", value: _origGetItem.call(window.localStorage, k) };
+            pendingOps.set(k, op);
+            const ok = await pushOp(k, op);
+            if (ok && pendingOps.get(k) === op) pendingOps.delete(k);
+          }
+          try { _origSetItem.call(window.localStorage, SYNC_BOOTSTRAP_FLAG, "1"); } catch (_) {}
+        }
+        if (changed) scheduleLiveRefresh();
+      } catch (_) {
+        setSyncBadge("local");
+      }
+    }
+
+    function connectRealtime() {
+      if (!sbClient || liveChannel) return;
+      try {
+        liveChannel = sbClient.channel("crew_kv_live_v10");
+        liveChannel
+          .on("postgres_changes", { event: "*", schema: "public", table: CREW_TABLE }, (payload) => {
+            const evt = payload && payload.eventType;
+            if (evt === "DELETE") {
+              const oldKey = payload.old && payload.old.key;
+              if (oldKey) applyRemoteDelete(oldKey);
+            } else if (payload && payload.new) {
+              applyRemoteSet(payload.new.key, payload.new.value);
+            }
+          })
+          .subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              liveSyncUp = true;
+              setSyncBadge("live");
+              flushPendingOps();
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+              liveSyncUp = false;
+              setSyncBadge("local");
+            }
+          });
+      } catch (_) {
+        liveSyncUp = false;
+        setSyncBadge("local");
+      }
+    }
+
+    function initLiveSync() {
+      setSyncBadge("local");
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== "function") return;
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+      } catch (_) { sbClient = null; setSyncBadge("local"); return; }
+      connectRealtime();
+      initialPullFromCloud();
+      flushPendingOps();
+      window.addEventListener("online", () => { connectRealtime(); flushPendingOps(); });
+      window.addEventListener("offline", () => { liveSyncUp = false; setSyncBadge("local"); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") flushPendingOps();
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      try {
+        const parts = String(dataUrl || "").split(",");
+        if (parts.length < 2) return null;
+        const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+      } catch (_) { return null; }
+    }
+
+    async function uploadShotPhoto(shotId, blob) {
+      if (!sbClient || !blob) return "";
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return "";
+      try {
+        const path = `shots/${shotId}.jpg`;
+        const { error } = await sbClient.storage.from(PHOTO_BUCKET).upload(path, blob, {
+          contentType: "image/jpeg", upsert: true, cacheControl: "31536000"
+        });
+        if (error) return "";
+        const { data } = sbClient.storage.from(PHOTO_BUCKET).getPublicUrl(path);
+        return (data && data.publicUrl) || "";
+      } catch (_) { return ""; }
+    }
 
     const MOUNTAINS = {
       bukhan: {
@@ -1142,6 +1381,7 @@
     let sortOrder = sessionStorage.getItem("hk4:sort") || "desc";
     let selectedWx = "맑음";
     let pendingImg = "";
+    let pendingImgBlob = null;
     let modalShotId = null;
     let pendingPinSpace = null;
 
@@ -1594,6 +1834,7 @@
       if (!f) return;
       try {
         pendingImg = await compressImage(f, 640, 0.72);
+        pendingImgBlob = dataUrlToBlob(pendingImg);
         const prev = document.getElementById("shotPreview");
         prev.src = pendingImg;
         prev.style.display = "block";
@@ -1602,7 +1843,7 @@
       } catch (_) { showToast("사진을 불러오지 못했어요."); }
     });
 
-    document.getElementById("saveShotBtn").addEventListener("click", () => {
+    document.getElementById("saveShotBtn").addEventListener("click", async () => {
       const m = getAllMountains()[activeMt] || MOUNTAINS.bukhan;
       const course = document.getElementById("shotCourse").value.trim() || `${m.peak} 왕복`;
       const date = document.getElementById("shotDate").value;
@@ -1611,12 +1852,19 @@
       const wxNote = document.getElementById("shotTemp").value.trim();
       const memo = document.getElementById("shotMemo").value.trim();
       const id = "s-" + Date.now();
+      // 온라인 + Storage 연결 시: 사진을 climb-photos 버킷에 업로드하고 공개 URL을 기록 (오프라인이면 기존 dataURL 유지)
+      let imgField = pendingImg || "";
+      if (imgField && pendingImgBlob) {
+        const pubUrl = await uploadShotPhoto(id, pendingImgBlob);
+        if (pubUrl) imgField = pubUrl;
+      }
       try {
         localStorage.setItem("hs:" + id, JSON.stringify({
-          id, space: activeSpace, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: pendingImg || "", created: Date.now()
+          id, space: activeSpace, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: imgField, created: Date.now()
         }));
       } catch (_) { showToast("저장 공간이 부족해요. 예전 사진 몇 장을 지워 줘!"); return; }
       pendingImg = "";
+      pendingImgBlob = null;
       document.getElementById("shotFile").value = "";
       document.getElementById("shotPreview").style.display = "none";
       document.getElementById("shotDropTitle").textContent = "＋ 정상 인증샷 선택 / 촬영";
@@ -1645,7 +1893,18 @@
     document.getElementById("shotModal").addEventListener("click", (e) => { if (e.target.id === "shotModal") document.getElementById("shotModal").classList.add("hidden"); });
     document.getElementById("modalDelBtn").addEventListener("click", () => {
       if (!modalShotId) return;
-      localStorage.removeItem("hs:" + modalShotId);
+      const delKey = "hs:" + modalShotId;
+      let delShot = null;
+      try { delShot = JSON.parse(localStorage.getItem(delKey) || "null"); } catch (_) {}
+      localStorage.removeItem(delKey);
+      // 공유 버킷에 올라간 사진이면 파일도 정리
+      try {
+        const marker = "/storage/v1/object/public/" + PHOTO_BUCKET + "/";
+        if (delShot && delShot.img && delShot.img.indexOf(marker) > -1 && sbClient) {
+          const path = decodeURIComponent(delShot.img.split(marker)[1] || "");
+          if (path) Promise.resolve(sbClient.storage.from(PHOTO_BUCKET).remove([path])).catch(() => {});
+        }
+      } catch (_) {}
       modalShotId = null;
       document.getElementById("shotModal").classList.add("hidden");
       refreshAll();
@@ -2058,16 +2317,28 @@
 
     let rankSort = sessionStorage.getItem("hk4:rsort") || "mt";
     function getStatsForSpace(sp) {
-      const prefix = `s:${sp}:`;
       const mts = new Set();
       let shots = 0, km = 0;
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith(prefix)) {
+        if (!k) continue;
+        if (k.startsWith("hs:")) {
+          // v10: 인증샷(실제 저장소) 기준으로 집계 — 공유 동기화되면 다른 기기의 기록도 바로 반영
           try {
             const d = JSON.parse(localStorage.getItem(k));
+            const dsp = (d && d.space) || "group";
+            if (dsp !== sp) continue;
             shots++;
             if (d && d.mt) mts.add(d.mt);
+            km += parseFloat(d && d.dist) || 0;
+          } catch (_) {}
+        } else if (k.startsWith(`s:${sp}:`)) {
+          // 예전 버전 요약 키(s:<space>:*)가 남아있으면 함께 집계
+          try {
+            const d = JSON.parse(localStorage.getItem(k));
+            if (!d) continue;
+            shots++;
+            if (d.mt) mts.add(d.mt);
             km += parseFloat(d && d.dist) || 0;
           } catch (_) {}
         }
@@ -2156,6 +2427,7 @@
     renderWxPicks();
     refreshAll();
     switchMain(activeMain);
+    initLiveSync();
 
     // PWA: home-screen install button (always clickable: native prompt on Android Chrome, guide modal otherwise)
     (function setupInstallPrompt() {
