@@ -631,8 +631,14 @@
           <div class="form-grid">
             <input type="text" id="shotCourse" placeholder="코스 (예: 백운대 왕복)" />
             <input type="date" id="shotDate" />
-            <input type="number" id="shotDist" step="0.1" placeholder="거리 (km)" value="4.0" />
-            <input type="number" id="shotHrs" step="0.1" placeholder="소요 (시간)" value="2.5" />
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="number" id="shotDist" step="0.1" placeholder="거리" value="4.0" style="width:100%;padding-right:34px;" />
+              <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">km</span>
+            </div>
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="number" id="shotHrs" step="0.1" placeholder="소요" value="2.5" style="width:100%;padding-right:30px;" />
+              <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">hr</span>
+            </div>
             <div class="wx-picks" id="wxPicks"></div>
             <input type="text" id="shotTemp" class="form-full" placeholder="그날 기온·날씨 메모 (예: -14°C · 맑음)" />
             <textarea id="shotMemo" class="form-full" placeholder="노면·복장·컨디션 한 줄 기록"></textarea>
