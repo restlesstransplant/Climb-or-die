@@ -2158,12 +2158,27 @@
       showToast(coord ? `내 좌표(${coord}) · ${weatherNote}` : weatherNote, 3600);
     });
 
-    // PWA: offline service worker
+    // PWA: offline service worker (force-check for new version on load)
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (reg && reg.update) reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
+
+    // iPhone Safari only: subtle one-line hint for Add to Home Screen (hidden on Android & standalone)
+    (function showIosHint() {
+      const ua = navigator.userAgent || "";
+      const isIos = /iPhone|iPad|iPod/i.test(ua);
+      const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      if (!isIos || isStandalone) return;
+      const tip = document.createElement("div");
+      tip.style.cssText = "margin-top:8px;background:#F6F4EE;border:1px solid #CFCBC0;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:700;color:#43503F;text-align:center;";
+      tip.textContent = "iPhone Safari: 화면 아래 공유(□↑) → 홈 화면에 추가하면 오프라인 앱으로 열려요.";
+      const footer = document.getElementById("bottomWxBar");
+      if (footer && footer.parentNode) footer.parentNode.insertBefore(tip, footer.nextSibling);
+    })();
   </script>
 </body>
 </html>
