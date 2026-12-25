@@ -813,6 +813,17 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- 홈 화면에 앱 추가 안내 모달 -->
+  <div id="installModal" class="overlay hidden" role="dialog" aria-label="홈 화면에 앱 추가">
+    <div class="modal-card">
+      <h3 class="modal-title" style="margin-bottom:6px;">홈 화면에 앱 추가</h3>
+      <div id="installGuideBody" style="font-size:13px;line-height:1.65;color:var(--ink);margin-bottom:12px;">
+        • <b>안드로이드 (Chrome)</b>: 우측 상단 <b>⋮</b> → <b>앱 설치 / 홈 화면에 추가</b><br/>
+        • <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>
+      </div>
+      <button type="button" class="btn" id="installModalClose" style="width:100%;">확인</button>
+    </div>
+  </div>
   <script>
     const DEFAULT_MEMBERS = [
       { id: "m1", name: "한범", pinHash: "" },
@@ -2212,16 +2223,5 @@
       if (footer && footer.parentNode) footer.parentNode.insertBefore(tip, footer.nextSibling);
     })();
   </script>
-  <!-- 홈 화면에 앱 추가 안내 모달 -->
-  <div id="installModal" class="overlay hidden" role="dialog" aria-label="홈 화면에 앱 추가">
-    <div class="modal-card">
-      <h3 class="modal-title" style="margin-bottom:6px;">홈 화면에 앱 추가</h3>
-      <div id="installGuideBody" style="font-size:13px;line-height:1.65;color:var(--ink);margin-bottom:12px;">
-        • <b>안드로이드 (Chrome)</b>: 우측 상단 <b>⋮</b> → <b>앱 설치 / 홈 화면에 추가</b><br/>
-        • <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>
-      </div>
-      <button type="button" class="btn" id="installModalClose" style="width:100%;">확인</button>
-    </div>
-  </div>
 </body>
 </html>
