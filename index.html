@@ -540,6 +540,7 @@
           <span class="stat-lbl">TOTAL KM</span>
         </div>
       </div>
+      <button type="button" id="installAppBtn" style="width:100%;margin-top:9px;background:#313C33;color:#EAE4D4;border:1px solid #6E7E69;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;letter-spacing:0.02em;cursor:pointer;font-family:inherit;">＋ 홈 화면에 앱 추가</button>
     </header>
 
     <!-- Space Switcher: 공용 단체방 + 개인방 4개 -->
@@ -2145,6 +2146,50 @@
     refreshAll();
     switchMain(activeMain);
 
+    // PWA: home-screen install button (always clickable: native prompt on Android Chrome, guide modal otherwise)
+    (function setupInstallPrompt() {
+      const btn = document.getElementById("installAppBtn");
+      const modal = document.getElementById("installModal");
+      const closeBtn = document.getElementById("installModalClose");
+      const body = document.getElementById("installGuideBody");
+      if (!btn || !modal) return;
+      const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      if (isStandalone) { btn.style.display = "none"; return; }
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        btn.style.display = "none";
+        showToast("홈 화면에 앱이 추가됐어요!");
+      });
+      btn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          try { await deferredPrompt.userChoice; } catch (_) {}
+          deferredPrompt = null;
+          return;
+        }
+        const ua = navigator.userAgent || "";
+        const isIos = /iPhone|iPad|iPod/i.test(ua);
+        const isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line/i.test(ua);
+        if (body) {
+          if (isIos) {
+            body.innerHTML = "• <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b><br/><span style='display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);'>카톡·인스타 안에서 열었다면 먼저 <b>Safari로 열기</b>를 눌러 주세요!</span>";
+          } else if (isInApp) {
+            body.innerHTML = "• 지금 인앱 브라우저라 설치 메뉴가 숨겨져 있어요.<br/>• 오른쪽 위/아래 <b>⋮ → 다른 브라우저(Chrome)로 열기</b> 후 다시 눌러 주세요!";
+          } else {
+            body.innerHTML = "• 크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> (또는 <b>홈 화면에 추가</b>)<br/><span style='display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);'>방금 앱을 지운 직후엔 브라우저 쿨다운 때문에 메뉴로 직접 누르면 바로 깔려요!</span>";
+          }
+        }
+        modal.classList.remove("hidden");
+      });
+      if (closeBtn) closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+    })();
+
     // PWA: offline service worker (force-check for new version on load)
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -2167,5 +2212,16 @@
       if (footer && footer.parentNode) footer.parentNode.insertBefore(tip, footer.nextSibling);
     })();
   </script>
+  <!-- 홈 화면에 앱 추가 안내 모달 -->
+  <div id="installModal" class="overlay hidden" role="dialog" aria-label="홈 화면에 앱 추가">
+    <div class="modal-card">
+      <h3 class="modal-title" style="margin-bottom:6px;">홈 화면에 앱 추가</h3>
+      <div id="installGuideBody" style="font-size:13px;line-height:1.65;color:var(--ink);margin-bottom:12px;">
+        • <b>안드로이드 (Chrome)</b>: 우측 상단 <b>⋮</b> → <b>앱 설치 / 홈 화면에 추가</b><br/>
+        • <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>
+      </div>
+      <button type="button" class="btn" id="installModalClose" style="width:100%;">확인</button>
+    </div>
+  </div>
 </body>
 </html>
