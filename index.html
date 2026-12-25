@@ -2187,10 +2187,12 @@
         const isIos = /iPhone|iPad|iPod/i.test(ua);
         const isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line/i.test(ua);
         if (body) {
-          if (isIos) {
-            body.innerHTML = "• <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b><br/><span style='display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);'>카톡·인스타 안에서 열었다면 먼저 <b>Safari로 열기</b>를 눌러 주세요!</span>";
+          if (isIos && isInApp) {
+            body.innerHTML = "• 카톡·인스타 안에선 설치 메뉴가 숨겨져 있어요.<br/>• <b>오른쪽 위/아래 메뉴 → Safari로 열기</b>를 누른 뒤,<br/>• <b>화면 아래 공유(□↑) → 홈 화면에 추가</b>를 눌러 주세요!";
+          } else if (isIos) {
+            body.innerHTML = "• <b>아이폰 (Safari)</b>: 화면 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b><br/><span style='display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);'>추가하면 바탕화면에 아이콘이 생기고 오프라인에서도 바로 열려요!</span>";
           } else if (isInApp) {
-            body.innerHTML = "• 지금 인앱 브라우저라 설치 메뉴가 숨겨져 있어요.<br/>• 오른쪽 위/아래 <b>⋮ → 다른 브라우저(Chrome)로 열기</b> 후 다시 눌러 주세요!";
+            body.innerHTML = "• 지금 인앱 브라우저라 설치 메뉴가 숨겨져 있어요.<br/>• <b>안드로이드</b>: 오른쪽 아래/위 <b>⋮ → 다른 브라우저(Chrome)로 열기</b><br/>• <b>아이폰</b>: <b>Safari로 열기 → 공유(□↑) → 홈 화면에 추가</b>";
           } else {
             body.innerHTML = "• 크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> (또는 <b>홈 화면에 추가</b>)<br/><span style='display:inline-block;margin-top:6px;font-size:12px;color:var(--muted);'>방금 앱을 지운 직후엔 브라우저 쿨다운 때문에 메뉴로 직접 누르면 바로 깔려요!</span>";
           }
