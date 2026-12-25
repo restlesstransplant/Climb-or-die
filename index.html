@@ -1626,12 +1626,23 @@
       });
     }
 
+    function calcUniqueHikeKm(shots) {
+      const byHike = {};
+      shots.forEach(x => {
+        if (!x) return;
+        const hk = `${x.mt || "mt"}|${x.date || ""}`;
+        const d = parseFloat(x.dist) || 0;
+        if (byHike[hk] === undefined || d > byHike[hk]) byHike[hk] = d;
+      });
+      return Math.round(Object.values(byHike).reduce((s, v) => s + v, 0) * 10) / 10;
+    }
+
     function updateGlobalStats() {
       const allMts = getAllMountains();
       const shots = getSpaceShots();
       const totalMts = Object.keys(allMts).length;
       const visited = new Set(shots.map(s => s.mt).filter(id => allMts[id])).size;
-      const km = shots.reduce((s, x) => s + (parseFloat(x.dist) || 0), 0);
+      const km = calcUniqueHikeKm(shots);
       document.getElementById("statMts").textContent = `${visited} / ${totalMts}`;
       document.getElementById("statShots").textContent = String(shots.length);
       document.getElementById("statKm").textContent = km.toFixed(km % 1 ? 1 : 0);
@@ -2375,6 +2386,7 @@
     let rankSort = sessionStorage.getItem("hk4:rsort") || "mt";
     function getStatsForSpace(sp) {
       const mts = new Set();
+      const hikeMaxKm = {};
       let shots = 0, km = 0;
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -2387,7 +2399,9 @@
             if (dsp !== sp) continue;
             shots++;
             if (d && d.mt) mts.add(d.mt);
-            km += parseFloat(d && d.dist) || 0;
+            const hk = `${(d && d.mt) || "mt"}|${(d && d.date) || ""}`;
+            const dd = parseFloat(d && d.dist) || 0;
+            if (hikeMaxKm[hk] === undefined || dd > hikeMaxKm[hk]) hikeMaxKm[hk] = dd;
           } catch (_) {}
         } else if (k.startsWith(`s:${sp}:`)) {
           // 예전 버전 요약 키(s:<space>:*)가 남아있으면 함께 집계
@@ -2396,10 +2410,13 @@
             if (!d) continue;
             shots++;
             if (d.mt) mts.add(d.mt);
-            km += parseFloat(d && d.dist) || 0;
+            const hk = `${d.mt || "mt"}|${d.date || ""}`;
+            const dd = parseFloat(d && d.dist) || 0;
+            if (hikeMaxKm[hk] === undefined || dd > hikeMaxKm[hk]) hikeMaxKm[hk] = dd;
           } catch (_) {}
         }
       }
+      km = Object.values(hikeMaxKm).reduce((s, v) => s + v, 0);
       return { sp, mtCount: mts.size, shots, km: Math.round(km * 10) / 10 };
     }
     function renderRank() {
