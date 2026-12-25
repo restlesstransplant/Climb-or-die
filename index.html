@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>오르거나 죽거나</title>
+  <meta name="description" content="오르거나 죽거나 · CLIMB OR DIE — 북한산·관악산 산행일지, 장비 체크리스트, 산악 날씨, 명산 도장 랭킹." />
+  <meta name="theme-color" content="#222B24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="오르거나 죽거나" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <!-- Webfonts: Google Fonts (Black Han Sans / Barlow Condensed / JetBrains Mono) + Pretendard via jsDelivr -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css" />
+  <style>
+    /*
+      Design notes (own-look.md):
+      Matte stone ground (#E7E5DE), deep forest slate header (#222B24),
+      moss olive active states (#43503F), bone cards (#F6F4EE),
+      rust-orange (#B24624) strictly for cold-wave / snow / cutoff warnings.
+      Fonts: Barlow Condensed + Pretendard.
+      Pure single-HTML architecture for clean future migration to GitHub Pages (+ Supabase).
+    */
+    :root {
+      --stone: #E7E5DE;
+      --bone: #F6F4EE;
+      --slate: #222B24;
+      --slate-soft: #313C33;
+      --olive: #43503F;
+      --olive-light: #DCE1D8;
+      --ink: #222823;
+      --muted: #5C635C;
+      --border: #CFCBC0;
+      --rust: #B24624;
+      --rust-bg: #F6E5DF;
+      --sand: #E2DACB;
+      --font-display: 'Barlow Condensed', 'Do Hyeon', 'Pretendard', sans-serif;
+      --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--stone);
+      color: var(--ink);
+      font-family: var(--font-body);
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 12px 12px 0;
+    }
+
+    /* Header */
+    .hero {
+      background: var(--slate);
+      color: var(--bone);
+      border-radius: 18px;
+      padding: 14px 15px 13px;
+      border: 1.5px solid #181F1A;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hero-kicker {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: #B7C1B2;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 2px 0 0;
+      letter-spacing: 0.02em;
+      color: #EAE4D4;
+    }
+
+    .room-pill {
+      background: var(--olive);
+      color: #F6F4EE;
+      border: 1px solid #687863;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-height: 32px;
+    }
+
+    .hero-sub {
+      font-size: 12px;
+      color: #C7CEC4;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 11px;
+    }
+
+    .stat {
+      background: var(--slate-soft);
+      border: 1px solid #445046;
+      border-radius: 11px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 800;
+      color: #EAE4D4;
+      line-height: 1;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: #B9C1B6;
+      font-weight: 700;
+      margin-top: 3px;
+      display: block;
+    }
+
+    /* Space Switcher Bar (공용 단체방 + 개인방 4개) */
+    .space-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 3px;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .space-bar::-webkit-scrollbar { display: none; }
+
+    .space-btn {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bone);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .space-btn.active {
+      background: var(--olive);
+      border-color: var(--olive);
+      color: #F6F4EE;
+    }
+    .space-btn.group.active {
+      background: var(--slate);
+      border-color: var(--slate);
+      color: #EAE4D4;
+    }
+
+    /* Main 3 Tabs */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin: 9px 0 11px;
+    }
+
+    .main-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bone);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .main-btn:active { transform: scale(0.97); }
+    .main-btn.active {
+      background: var(--slate);
+      border-color: var(--slate);
+      color: #EAE4D4;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Mountain Selector inside 산행일지 */
+    .mt-tabs {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      min-width: 0;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .mt-tabs::-webkit-scrollbar { display: none; }
+
+    .mt-btn {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--bone);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mt-btn.active {
+      background: var(--olive);
+      border-color: var(--olive);
+      color: #F6F4EE;
+    }
+    .mt-btn-add {
+      border-style: dashed;
+      border-color: var(--olive);
+      color: var(--olive);
+      background: var(--stone);
+    }
+    .mt-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.14);
+      color: inherit;
+    }
+
+    /* Secondary Sub-tabs inside each mountain */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--stone);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 11px;
+    }
+    .sub-btn {
+      min-height: 40px; border-radius: 9px; border: none; background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .sub-btn.active { background: var(--slate); color: #EAE4D4; }
+
+    /* Cards */
+    .card {
+      background: var(--bone);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 11px;
+    }
+    .card-dark { background: var(--slate); color: var(--bone); border-color: #181F1A; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .sec-title { font-size: 16px; font-weight: 800; margin: 0; color: var(--ink); }
+    .card-dark .sec-title { color: #EAE4D4; }
+
+    .mt-name { font-size: 22px; font-weight: 800; margin: 0 0 6px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .mt-alt { font-family: var(--font-display); font-size: 20px; color: var(--olive); font-weight: 700; }
+    .mt-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tag { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: var(--olive-light); color: var(--olive); }
+
+    .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+    @media (min-width: 560px) { .spec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .spec { background: var(--stone); border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px; }
+    .spec-k { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .spec-v { font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .course-box { background: var(--sand); border-radius: 11px; padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--ink); margin-bottom: 8px; }
+    .warn-line { background: var(--rust-bg); color: var(--rust); border-radius: 10px; padding: 9px 11px; font-size: 12px; font-weight: 800; line-height: 1.45; }
+
+    .btn {
+      min-height: 44px; border-radius: 11px; border: 1.5px solid var(--olive);
+      background: var(--olive); color: var(--bone); font-size: 14px; font-weight: 800;
+      padding: 8px 14px; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost { background: var(--stone); color: var(--ink); border-color: var(--border); }
+    .btn-sm { min-height: 36px; padding: 4px 10px; font-size: 12px; border-radius: 9px; }
+
+    input, select, textarea {
+      width: 100%; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: #FFF; color: var(--ink); font-family: var(--font-body); font-size: 14px;
+      padding: 8px 11px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--olive); }
+    textarea { min-height: 64px; resize: vertical; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .form-full { grid-column: 1 / -1; }
+
+    .calc-result { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+    .calc-box { background: var(--slate-soft); border: 1px solid #445046; border-radius: 10px; padding: 9px 7px; text-align: center; }
+    .calc-k { font-size: 11px; color: #B9C1B6; font-weight: 700; }
+    .calc-v { font-family: var(--font-display); font-size: 21px; font-weight: 800; color: #EAE4D4; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .calc-v.danger { color: #F08A6C; }
+
+    /* Photo Album */
+    .photo-drop {
+      border: 2px dashed var(--olive); border-radius: 13px; background: #FFF; min-height: 106px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; padding: 11px; text-align: center; cursor: pointer; margin-bottom: 9px; overflow: hidden;
+    }
+    .photo-preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; display: block; }
+    .photo-drop-title { font-size: 14px; font-weight: 800; color: var(--olive); }
+    .photo-drop-sub { font-size: 11px; font-weight: 600; color: var(--muted); }
+
+    .wx-picks { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; }
+    .wx-chip {
+      min-height: 36px; padding: 0 11px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: #FFF; color: var(--ink); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .wx-chip.active { background: var(--olive); border-color: var(--olive); color: #F6F4EE; }
+
+    .album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 580px) { .album-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .shot-card {
+      background: #FFF; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 6px 6px 9px; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+    }
+    .shot-card:active { transform: scale(0.97); }
+    .shot-img-wrap { width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; background: var(--stone); display: flex; align-items: center; justify-content: center; }
+    .shot-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shot-title { font-size: 13px; font-weight: 800; color: var(--slate); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+    .shot-meta { font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 2px; }
+    .shot-wx { font-size: 11px; font-weight: 800; color: var(--olive); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Weather tab */
+    .wx-now { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .wx-temp { font-family: var(--font-display); font-size: 40px; font-weight: 800; color: #EAE4D4; line-height: 1; }
+    .wx-cond { font-size: 13px; font-weight: 700; color: #C7CEC4; margin-top: 3px; }
+    .wx-air { background: var(--slate-soft); border: 1px solid #445046; border-radius: 11px; padding: 8px 11px; text-align: right; font-size: 11px; line-height: 1.5; color: #D7DDD4; font-weight: 700; }
+    .wx-days { display: flex; flex-direction: column; gap: 6px; }
+    .wx-day { display: grid; grid-template-columns: 74px 1fr auto; gap: 8px; align-items: center; background: #FFF; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+    .wx-day-date { font-weight: 800; color: var(--slate); }
+    .wx-day-cond { font-weight: 700; color: var(--muted); font-size: 12px; }
+    .wx-day-temp { font-family: var(--font-display); font-size: 17px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .wx-day-temp.cold { color: var(--rust); }
+    .wx-link { display: block; text-align: center; text-decoration: none; margin-top: 8px; min-height: 44px; line-height: 26px; }
+
+    .attr-note { font-size: 11px; color: var(--muted); line-height: 1.5; text-align: center; margin-top: 8px; }
+    .attr-note a { color: var(--olive); font-weight: 700; text-decoration: none; }
+
+    /* Gear */
+    .mode-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .mode-btn { min-height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--stone); color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer; }
+    .mode-btn.active { background: var(--slate); border-color: var(--slate); color: #EAE4D4; }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--stone); overflow: hidden; margin: 8px 0 4px; }
+    .progress-fill { height: 100%; background: var(--olive); transition: width 0.2s ease; }
+    .gear-list { display: flex; flex-direction: column; gap: 7px; }
+    .gear-row { display: flex; gap: 6px; align-items: center; }
+    .gear-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 11px; border-radius: 11px; border: 1.5px solid var(--border); background: #FFF; cursor: pointer; text-align: left; }
+    .gear-btn.done { background: var(--olive-light); border-color: #B4BEAE; opacity: 0.72; }
+    .gear-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .chk { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--olive); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: transparent; background: #FFF; }
+    .gear-btn.done .chk { background: var(--olive); color: #F6F4EE; }
+    .gear-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .gear-btn.done .gear-name { text-decoration: line-through; }
+    .gear-tag { font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 5px; background: var(--rust-bg); color: var(--rust); flex-shrink: 0; }
+
+    /* Modals */
+    .overlay { position: fixed; inset: 0; background: rgba(24, 31, 26, 0.74); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 150; }
+    .overlay.hidden { display: none; }
+    .modal-card { width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; background: var(--bone); border: 1.5px solid var(--border); border-radius: 18px; padding: 15px; }
+    .modal-img { width: 100%; border-radius: 12px; display: block; margin-bottom: 10px; }
+    .modal-title { font-size: 20px; font-weight: 800; color: var(--slate); margin: 0 0 3px; }
+    .modal-meta { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 9px; }
+    .modal-memo { background: var(--sand); border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 11px; }
+
+    .member-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; background: #FFF; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 7px; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: var(--slate); color: #EAE4D4; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 200; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+    .empty-msg { text-align: center; font-size: 13px; color: var(--muted); padding: 18px 8px; font-weight: 600; }
+    /* 산 선택 줄 — 위 메인 탭과 시각적으로 분리 */
+    .mt-picker-card {
+      background: #EFECE4;
+      border: 1.5px solid #CBC5B6;
+      border-radius: 14px;
+      padding: 10px 11px 11px;
+      margin-bottom: 10px;
+    }
+    .mt-picker-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #6B6A5E;
+      letter-spacing: 0.04em;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #mtTabsRow .mt-btn {
+      background: #FFFFFF;
+      color: #2A312B;
+      border: 1.5px solid #D4CFC2;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+    #mtTabsRow .mt-btn.active {
+      background: #FFFBF4;
+      color: #222B24;
+      border: 1.5px solid #B24624;
+      box-shadow: none;
+    }
+    #mtTabsRow .mt-btn.active .mt-badge {
+      background: #B24624;
+      color: #FFFFFF;
+    }
+    #mtTabsRow .mt-btn-add {
+      background: transparent;
+      color: #43503F;
+      border: 1.5px dashed #7E8A77;
+      box-shadow: none;
+    }
+    /* === ROA INSPIRED TYPOGRAPHY & ORIGINAL ALPINE MARK === */
+    .roa-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 3px;
+    }
+    .roa-mark {
+      width: 28px;
+      height: 22px;
+      flex: 0 0 28px;
+      display: block;
+    }
+    .hero-kicker {
+      font-family: 'Barlow Condensed', 'JetBrains Mono', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      font-weight: 800;
+      color: #EAE4D4;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-family: 'Black Han Sans', 'Barlow Condensed', 'Pretendard', sans-serif;
+      font-size: clamp(26px, 7.6vw, 36px);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.05;
+      white-space: nowrap;
+      color: #F6F4EE;
+    }
+    .main-btn, .sub-btn, .mode-btn, .sec-title, .stat-lbl {
+      font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .main-btn { font-size: 15px; font-weight: 800; }
+    .sub-btn, .mode-btn { font-size: 14px; font-weight: 800; }
+    .stat-num {
+      font-family: 'Barlow Condensed', 'JetBrains Mono', sans-serif;
+      font-size: 25px;
+      letter-spacing: 0.02em;
+    }
+    .sec-title { font-size: 17px; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="roa-brand-row">
+            <svg class="roa-mark" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M2 25L15 3L22.5 16L26.5 10L34 25" stroke="#EAE4D4" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"/>
+              <line x1="15" y1="3" x2="18.2" y2="8.5" stroke="#B24624" stroke-width="3"/>
+            </svg>
+            <div class="hero-kicker">CLIMB OR DIE · V1</div>
+          </div>
+          <h1 class="hero-title">오르거나 죽거나</h1>
+          <div class="hero-sub" id="heroSub">공용 단체방 · 멤버 4명 기록 공유</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0;">
+          <button type="button" class="room-pill" id="sosOpenBtn" style="background:#8A2424;border-color:#B54343;color:#FFFFFF;font-weight:800;">SOS · 119</button>
+          <button type="button" class="room-pill" id="manageMembersBtn">MEMBERS · PIN</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-num" id="statMts">0 / 2</span>
+          <span class="stat-lbl">PEAKS</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="statShots">0</span>
+          <span class="stat-lbl">PHOTOS</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="statKm">0</span>
+          <span class="stat-lbl">TOTAL KM</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Space Switcher: 공용 단체방 + 개인방 4개 -->
+    <div class="space-bar" id="spaceBar" role="tablist" aria-label="방 선택"></div>
+
+    <!-- Main 4 Tabs -->
+    <nav class="main-tabs" role="tablist" aria-label="Main menu" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+      <button type="button" class="main-btn active" data-main="log">LOG</button>
+      <button type="button" class="main-btn" data-main="gear">GEAR</button>
+      <button type="button" class="main-btn" data-main="weather">WEATHER</button>
+      <button type="button" class="main-btn" data-main="rank">RANK</button>
+    </nav>
+
+    <!-- 1. 산행일지 -->
+    <section id="panel-log" class="panel active">
+      <div class="mt-picker-card">
+        <div class="mt-picker-label">
+          <span>MY PEAKS</span>
+          <span style="font-weight:700;opacity:0.75;">TAP TO SWITCH</span>
+        </div>
+        <div class="mt-tabs" id="mtTabsRow" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="sub-tabs" role="tablist" aria-label="Peak submenu">
+        <button type="button" class="sub-btn active" data-sub="info">COURSE</button>
+        <button type="button" class="sub-btn" data-sub="album">ALBUM (<span id="subShotCnt">0</span>)</button>
+      </div>
+
+      <!-- 세컨더리 1: 코스 정보 -->
+      <div id="sub-info">
+        <div class="card" id="mtInfoCard"></div>
+      </div>
+
+      <!-- 세컨더리 2: 인증 사진첩 -->
+      <div id="sub-album" style="display:none;">
+        <div class="card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="shotFormTitle">인증샷 올리기</h2>
+          </div>
+
+          <label class="photo-drop" for="shotFile">
+            <input type="file" id="shotFile" accept="image/*" style="display:none;" />
+            <img id="shotPreview" class="photo-preview" alt="미리보기" style="display:none;" />
+            <span class="photo-drop-title" id="shotDropTitle">＋ 정상 인증샷 선택 / 촬영</span>
+            <span class="photo-drop-sub" id="shotDropSub">현재 방에만 저장돼요 (단체방 / 개인방 분리)</span>
+          </label>
+
+          <div class="form-grid">
+            <input type="text" id="shotCourse" placeholder="코스 (예: 백운대 왕복)" />
+            <input type="date" id="shotDate" />
+            <input type="number" id="shotDist" step="0.1" placeholder="거리 (km)" value="4.0" />
+            <input type="number" id="shotHrs" step="0.1" placeholder="소요 (시간)" value="2.5" />
+            <div class="wx-picks" id="wxPicks"></div>
+            <input type="text" id="shotTemp" class="form-full" placeholder="그날 기온·날씨 메모 (예: -14°C · 맑음)" />
+            <textarea id="shotMemo" class="form-full" placeholder="노면·복장·컨디션 한 줄 기록"></textarea>
+          </div>
+          <button type="button" class="btn" id="saveShotBtn" style="width:100%;">이 방의 사진첩에 저장</button>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="albumGridTitle">인증 사진첩</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="sortOrderBtn">정렬: 최신순</button>
+          </div>
+          <div id="albumGridBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 장비 체크리스트 -->
+    <section id="panel-gear" class="panel">
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title" id="gearTitle">PACKING LIST</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetGearBtn">RESET</button>
+        </div>
+        <div class="mode-bar" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+          <button type="button" class="mode-btn active" data-mode="winter">WINTER</button>
+          <button type="button" class="mode-btn" data-mode="basic">BASIC</button>
+          <button type="button" class="mode-btn" data-mode="chabak">CAR CAMP</button>
+          <button type="button" class="mode-btn" data-mode="extra">STOVE+</button>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);" id="gearSummary">0 / 0 챙김</div>
+        <div class="progress-track"><div class="progress-fill" id="gearFill" style="width:0%"></div></div>
+      </div>
+      <div class="card"><div class="gear-list" id="gearList"></div></div>
+      <div class="card">
+        <div class="sec-head"><h2 class="sec-title">장비 추가</h2></div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="newGearInput" placeholder="예: 핫팩 4개, 여분 양말" />
+          <button type="button" class="btn" id="addGearBtn" style="flex-shrink:0;">추가</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 날씨 -->
+    <section id="panel-weather" class="panel">
+      <div class="card card-dark">
+        <div class="sec-head">
+          <h2 class="sec-title">ALPINE WEATHER</h2>
+          <span style="font-size:11px;font-weight:700;color:#B7C1B2;">2026-12-25 16:23 KST</span>
+        </div>
+        <div class="mt-tabs" style="margin-bottom:8px;">
+          <button type="button" class="mt-btn active" data-wscope="mine" style="background:#313C33;color:#C7CEC4;border-color:#445046;">MY PEAKS (2)</button>
+          <button type="button" class="mt-btn" data-wscope="nation" style="background:#313C33;color:#C7CEC4;border-color:#445046;">KOREA (6)</button>
+          <button type="button" class="mt-btn" data-wscope="gps" style="background:#313C33;color:#C7CEC4;border-color:#445046;">GPS</button>
+        </div>
+        <div id="wxRegionRow" class="mt-tabs" style="margin-bottom:10px;"></div>
+        <div id="wxGpsBox" style="display:none;background:#242D26;border:1px solid #445046;border-radius:11px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#E2E6DE;line-height:1.45;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="wxGpsText">버튼을 누르면 현재 GPS 좌표로 가장 가까운 산의 주간 예보를 연결해요.</span>
+            <button type="button" class="btn btn-sm" id="wxGpsBtn" style="flex:0 0 auto;background:#5F6D4F;color:#fff;border:0;">현재 위치 찾기</button>
+          </div>
+          <button type="button" id="wxGpsPrompt" class="btn btn-sm wx-link" style="display:none;width:100%;border:0;margin-top:8px;background:#3A473C;color:#EAE4D4;">이 좌표 실시간 날씨 업데이트 요청</button>
+        </div>
+        <div id="wxHeroBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title" id="wxHourlyTitle">내일(12/26 토) 산행 시간대별 기온·풍속</h2>
+          <span style="font-size:11px;font-weight:700;color:var(--muted);">06:00~14:00</span>
+        </div>
+        <div id="wxHourlyBox" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title" id="wxForecastTitle">주간 7일 산악 예보</h2>
+          <span style="font-size:11px;font-weight:700;color:var(--muted);" id="wxSunInfo"></span>
+        </div>
+        <div class="wx-days" id="wxDaysBox"></div>
+        <div class="warn-line" id="wxAdviceBox" style="margin-top:10px;"></div>
+        <button type="button" class="btn wx-link" id="wxUpdateNote" style="width:100%;border:0;background:#3A473C;color:#EAE4D4;">최신 산악 날씨 업데이트 요청</button>
+      </div>
+    </section>
+
+    <!-- 4. 랭킹 · 명산 도장 배지 -->
+    <section id="panel-rank" class="panel">
+      <div class="card card-dark">
+        <div class="sec-head">
+          <h2 class="sec-title">CREW RANKING</h2>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-sm" id="rankSortMt" style="background:#5F6D4F;color:#fff;">PEAKS</button>
+            <button type="button" class="btn btn-sm" id="rankSortKm" style="background:#313C33;color:#C7CEC4;">TOTAL KM</button>
+          </div>
+        </div>
+        <div id="rankGroupTotal" style="font-size:12px;color:#B7C1B2;font-weight:700;margin-bottom:10px;"></div>
+        <div id="rankBoardBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="font-size:11px;color:#9EA89A;margin-top:9px;">* PIN 잠금된 개인방은 사진·메모는 숨기고 다녀온 산 개수·누적 km 숫자만 집계해요.</div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title" id="badgeTitle">명산 도장 배지</h2>
+          <span style="font-size:11px;font-weight:800;color:var(--olive);" id="badgeSummary">0 / 11 달성</span>
+        </div>
+        <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">산 정복 도장 (100대 명산 목표)</div>
+        <div id="mtBadgeGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px;"></div>
+        <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px;">누적 거리 배지</div>
+        <div id="kmBadgeGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title" id="m100Title">산림청 100대 명산 도장판</h2>
+          <span style="font-size:11px;font-weight:800;color:var(--olive);" id="m100Count">0 / 100</span>
+        </div>
+        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" id="m100Fill" style="width:0%"></div></div>
+        <input type="text" id="m100Search" placeholder="산 이름 검색 (예: 북한산, 설악산, 지리산)" style="margin-bottom:8px;" />
+        <div id="m100RegionBar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;"></div>
+        <div id="m100Grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;"></div>
+      </div>
+    </section>
+
+    <!-- 항상 보이는 맨 아래 날씨 · 일출/일몰 요약 바 -->
+    <footer id="bottomWxBar" style="margin-top:6px;background:var(--slate);color:#EAE4D4;border-radius:14px;padding:11px 13px;border:1.5px solid #181F1A;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;">
+      <span id="bottomWxText">북한산 -3°C (체감 -11°C) · 대체로 맑음</span>
+      <span id="bottomSunText" style="color:#B7C1B2;font-variant-numeric:tabular-nums;">일출 07:45 · 일몰 17:19</span>
+    </footer>
+    <div class="attr-note" style="margin:6px 0 4px;">
+      2026-12-25 15:55 기준 · <a href="https://developer.apple.com/weatherkit/data-source-attribution/">&#xF8FF; Weather</a> · <a href="https://www.airkorea.or.kr/">AirKorea · 한국환경공단</a>
+    </div>
+  </div>
+
+  <!-- 멤버 이름 · PIN 설정 모달 -->
+  <div id="memberModal" class="overlay hidden" role="dialog" aria-label="멤버 및 PIN 설정">
+    <div class="modal-card">
+      <h3 class="modal-title" style="margin-bottom:4px;">멤버 4명 이름 · PIN 잠금</h3>
+      <div class="modal-meta" style="margin-bottom:10px;">각 개인방에 4자리 PIN을 설정하면 화면에서 잠겨요 (GitHub+Supabase 전환 전 프로토타입 잠금).</div>
+      <div id="memberRows"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button type="button" class="btn btn-ghost" id="closeMemberBtn">닫기</button>
+        <button type="button" class="btn" id="saveMemberBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS / 119 산악구조 모달 -->
+  <div id="sosModal" class="overlay hidden" role="dialog" aria-label="119 산악구조 SOS">
+    <div class="modal-card" style="border:2px solid #8A2424;">
+      <h3 class="modal-title" style="margin-bottom:4px;color:#8A2424;">119 산악구조 · 내 GPS 좌표</h3>
+      <div class="modal-meta" style="margin-bottom:10px;">당황했을 때 바로 좌표랑 신고 문구를 복사해서 119에 읽어 주거나 문자로 보내세요.</div>
+      <div style="background:var(--stone);border:1px solid var(--border);border-radius:11px;padding:11px 12px;margin-bottom:10px;">
+        <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px;">현재 GPS 좌표 (길게 눌러 복사 가능)</div>
+        <div id="sosCoordText" style="font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;">아직 확인 전</div>
+        <div id="sosMetaText" style="font-size:12px;color:var(--olive);font-weight:700;margin-top:3px;"></div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px;">119 신고 문자/통화 문구 (터치해 전체 선택·길게 눌러 복사)</div>
+        <textarea id="sosMsgBox" readonly style="width:100%;min-height:66px;font-size:12px;line-height:1.45;background:#FFFFFF;border:1px solid var(--border);border-radius:10px;padding:8px 10px;color:var(--ink);user-select:text;-webkit-user-select:text;resize:none;">[119 산악구조 요청] 좌표: 확인 전 / 인원: __명 / 상태: (부상·조난 내용)</textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <button type="button" class="btn" id="sosFetchBtn" style="background:var(--slate);color:#EAE4D4;">GPS 좌표 찾기</button>
+        <button type="button" class="btn btn-ghost" id="sosSelectMsgBtn">문구 전체 선택</button>
+      </div>
+      <a href="tel:119" class="btn" style="width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#8A2424;color:#FFFFFF;font-size:15px;font-weight:800;margin-bottom:10px;">119 바로 전화 걸기</a>
+      <div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:10px;">
+        • 등산로에 있는 <b>국가지점번호 / 산악위치표지판</b> 번호도 함께 말해 주면 구조가 훨씬 빨라져요.<br/>
+        • 배터리가 부족하면 화면 밝기를 줄이고 불필요한 앱을 닫아 두세요.
+      </div>
+      <button type="button" class="btn btn-ghost" id="sosCloseBtn" style="width:100%;">닫기</button>
+    </div>
+  </div>
+
+  <!-- PIN 입력 모달 -->
+  <div id="pinModal" class="overlay hidden" role="dialog" aria-label="개인방 PIN 입력">
+    <div class="modal-card">
+      <h3 class="modal-title" id="pinTitle" style="margin-bottom:4px;">개인방 잠금</h3>
+      <div class="modal-meta" style="margin-bottom:10px;">설정한 4자리 PIN을 입력해 주세요.</div>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="PIN 4자리" style="text-align:center;font-size:22px;letter-spacing:0.3em;margin-bottom:10px;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-ghost" id="cancelPinBtn">취소</button>
+        <button type="button" class="btn" id="unlockPinBtn">열기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 산 추가 모달 -->
+  <div id="addMtModal" class="overlay hidden" role="dialog" aria-label="새 산 추가">
+    <div class="modal-card">
+      <h3 class="modal-title" style="margin-bottom:10px;">새 산 추가하기</h3>
+      <div class="form-grid">
+        <input type="text" id="newMtName" placeholder="산 이름 (예: 용문산)" />
+        <input type="text" id="newMtPeak" placeholder="정상명 (예: 가섭봉)" />
+        <input type="text" id="newMtAlt" placeholder="고도 (예: 1,157m)" />
+        <input type="text" id="newMtRegion" placeholder="지역 (예: 경기 양평)" />
+        <input type="number" id="newMtDist" step="0.1" placeholder="거리 km (예: 8.8)" />
+        <input type="number" id="newMtHrs" step="0.5" placeholder="소요 시간 (예: 6)" />
+        <textarea id="newMtCourse" class="form-full" placeholder="대표 코스 / 주차 / 주의 메모"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+        <button type="button" class="btn btn-ghost" id="cancelAddMtBtn">취소</button>
+        <button type="button" class="btn" id="confirmAddMtBtn">추가하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 크게 보기 모달 -->
+  <div id="shotModal" class="overlay hidden" role="dialog" aria-label="인증샷 상세">
+    <div class="modal-card">
+      <img id="modalImg" class="modal-img" alt="인증샷" style="display:none;" />
+      <h3 class="modal-title" id="modalTitle"></h3>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-memo" id="modalMemo" style="display:none;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-ghost" id="modalDelBtn">삭제</button>
+        <button type="button" class="btn" id="modalCloseBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const DEFAULT_MEMBERS = [
+      { id: "m1", name: "한범", pinHash: "" },
+      { id: "m2", name: "멤버 2", pinHash: "" },
+      { id: "m3", name: "멤버 3", pinHash: "" },
+      { id: "m4", name: "멤버 4", pinHash: "" }
+    ];
+
+    const MOUNTAINS = {
+      bukhan: {
+        id: "bukhan", name: "북한산", peak: "백운대", alt: "836.5m", region: "서울 / 고양",
+        access: "평창동 초근접", dist: 4.0, hours: 2.5, gain: "약 550m", level: "중급 (암릉)",
+        tags: ["평창동 홈마운틴", "반나절"],
+        courses: [
+          "대표 최단: 백운탐방지원센터 → 하루재 → 위문 → 백운대 왕복 (약 4km · 2.5~3시간)",
+          "대체 코스: 북한산성탐방지원센터 → 대서문 → 보리사 → 백운대 (왕복 약 8km · 4.5~5시간)"
+        ],
+        warn: "정상부 화강암 슬랩은 겨울철 결빙 시 매우 미끄러움 — 아이젠·쇠줄 장갑 필수.",
+        tip: "평창동에서 가장 가볍게 다녀오기 좋은 홈마운틴. 주말 오전 8시 이전 주차 추천."
+      },
+      gwanak: {
+        id: "gwanak", name: "관악산", peak: "연주대", alt: "632.2m", region: "서울 관악 / 과천",
+        access: "강남·양재동 근접", dist: 5.4, hours: 3.0, gain: "약 510m", level: "중급 (돌계단·암릉)",
+        tags: ["양재동 회사 근처", "도심 조망"],
+        courses: [
+          "대표 코스: 서울대입구(제2광장) → 깔딱고개 → 연주암 → 연주대 왕복 (약 5.4km · 3시간)",
+          "짧은 코스: 사당역 → 연주대 능선 (바위·계단 많아 체감 난이도 있음)"
+        ],
+        warn: "하산 시 돌계단·급경사 바위 구간 무릎 충격 주의. 결빙 시 아이젠 필수.",
+        tip: "연주대 정상 조망과 인증샷 명소. 양재동 회사 근처라 퇴근·주말 산행 접근성 최고."
+      }
+    };
+
+    const WEATHER_DATA = {
+      bukhan: {
+        scope: "mine", region: "서울", short: "북한산", lat: 37.6587, lon: 126.9776,
+        label: "북한산 백운대 (836.5m)", temp: "-3°C", feels: "체감 -11°C",
+        cond: "대체로 맑음 · 북서 24km/h (6.7m/s)",
+        air: "강북구 측정소 (15:00)\nPM10 30 (좋음) · PM2.5 19 (보통)",
+        sun: "일출 07:45 · 일몰 17:19",
+        advice: "내일(12/26 토) 맑지만 최저 -14°C 한파! 일요일(12/27)은 눈 40%, 목요일(12/31) 눈 71% 예보. 능선부 강풍으로 체감온도가 5~8°C 더 떨어질 수 있어 방풍·아이젠·쇠줄 장갑 필수.",
+        hourly: [
+          { h: "06시", t: "-13°", w: "15km/h" }, { h: "08시", t: "-14°", w: "16km/h" },
+          { h: "10시", t: "-13°", w: "17km/h" }, { h: "12시", t: "-12°", w: "18km/h" }, { h: "14시", t: "-11°", w: "20km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "대체로 맑음 · 강수 0% · 바람 19km/h", lo: -11, hi: 2, badge: "무난", warn: false, sun: "07:45~17:18" },
+          { d: "12/26 토", c: "맑음 · 강수 0% · 바람 17km/h", lo: -14, hi: -10, badge: "한파", warn: true, sun: "07:45~17:19" },
+          { d: "12/27 일", c: "눈 · 강수 40% · 바람 6km/h", lo: -11, hi: -4, badge: "눈·결빙", warn: true, sun: "07:45~17:20" },
+          { d: "12/28 월", c: "눈날림 · 강수 39% · 바람 8km/h", lo: -4, hi: 1, badge: "결빙", warn: true, sun: "07:46~17:20" },
+          { d: "12/29 화", c: "대체로 맑음 · 강수 0% · 바람 10km/h", lo: -6, hi: -3, badge: "추천", warn: false, sun: "07:46~17:21" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 2km/h", lo: -6, hi: -2, badge: "추천", warn: false, sun: "07:46~17:22" },
+          { d: "12/31 목", c: "눈 · 강수 71% · 바람 5km/h", lo: -2, hi: 0, badge: "폭설주의", warn: true, sun: "07:46~17:23" }
+        ]
+      },
+      gwanak: {
+        scope: "mine", region: "서울", short: "관악산", lat: 37.4454, lon: 126.9639,
+        label: "관악산 연주대 (632.2m)", temp: "-2°C", feels: "체감 -10°C",
+        cond: "강풍 · 북서 27km/h (7.5m/s)",
+        air: "과천동 측정소 (15:00)\nPM10 32 (보통) · PM2.5 17 (보통)",
+        sun: "일출 07:44 · 일몰 17:20",
+        advice: "오늘·내일 정상부 바람이 꽤 강함(27km/h)! 화요일(12/29)·수요일(12/30)은 바람 약하고 강수 0%라 겨울 산행 베스트. 목요일(12/31) 눈 74% 주의.",
+        hourly: [
+          { h: "06시", t: "-12°", w: "18km/h" }, { h: "08시", t: "-13°", w: "17km/h" },
+          { h: "10시", t: "-12°", w: "17km/h" }, { h: "12시", t: "-10°", w: "18km/h" }, { h: "14시", t: "-9°", w: "20km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "대체로 맑음 · 강수 0% · 바람 21km/h", lo: -9, hi: 3, badge: "강풍", warn: false, sun: "07:44~17:19" },
+          { d: "12/26 토", c: "맑음 · 강수 0% · 바람 18km/h", lo: -13, hi: -8, badge: "한파", warn: true, sun: "07:44~17:20" },
+          { d: "12/27 일", c: "눈 · 강수 42% · 바람 7km/h", lo: -10, hi: -1, badge: "눈·결빙", warn: true, sun: "07:45~17:20" },
+          { d: "12/28 월", c: "눈날림 · 강수 39% · 바람 8km/h", lo: -2, hi: 1, badge: "결빙", warn: true, sun: "07:45~17:21" },
+          { d: "12/29 화", c: "맑음 · 강수 0% · 바람 10km/h", lo: -5, hi: -2, badge: "추천", warn: false, sun: "07:45~17:22" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 2km/h", lo: -6, hi: -1, badge: "추천", warn: false, sun: "07:46~17:22" },
+          { d: "12/31 목", c: "눈 · 강수 74% · 바람 5km/h", lo: -2, hi: 1, badge: "폭설주의", warn: true, sun: "07:46~17:23" }
+        ]
+      },
+      yongmun: {
+        scope: "nation", region: "수도권", short: "용문산", lat: 37.5625, lon: 127.5472,
+        label: "수도권 · 용문산 가섭봉 (1,157m)", temp: "-3°C", feels: "체감 -11°C",
+        cond: "구름 조금 · 북서 23km/h",
+        air: "양평읍 측정소 (16:00)\nPM10 22 (좋음) · PM2.5 5 (좋음)",
+        sun: "일출 07:42 · 일몰 17:17",
+        advice: "내일(12/26 토) 맑지만 새벽~아침 -14°C 한파! 바람은 12~18km/h 수준. 12/29~30(화~수) 바람 약해 가장 쾌적. 12/31 눈 57% 주의.",
+        hourly: [
+          { h: "06시", t: "-14°", w: "12km/h" }, { h: "08시", t: "-14°", w: "12km/h" },
+          { h: "10시", t: "-13°", w: "13km/h" }, { h: "12시", t: "-11°", w: "15km/h" }, { h: "14시", t: "-9°", w: "18km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "대체로 맑음 · 강수 0% · 바람 18km/h", lo: -11, hi: 3, badge: "무난", warn: false, sun: "07:42~17:16" },
+          { d: "12/26 토", c: "맑음 · 강수 0% · 바람 15km/h", lo: -14, hi: -8, badge: "한파", warn: true, sun: "07:42~17:17" },
+          { d: "12/27 일", c: "눈 · 강수 37% · 바람 6km/h", lo: -12, hi: -3, badge: "눈·결빙", warn: true, sun: "07:43~17:18" },
+          { d: "12/28 월", c: "눈날림 · 강수 50% · 바람 8km/h", lo: -4, hi: 1, badge: "결빙", warn: true, sun: "07:43~17:18" },
+          { d: "12/29 화", c: "맑음 · 강수 0% · 바람 10km/h", lo: -7, hi: -2, badge: "추천", warn: false, sun: "07:43~17:19" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 3km/h", lo: -8, hi: 1, badge: "추천", warn: false, sun: "07:44~17:20" },
+          { d: "12/31 목", c: "눈 · 강수 57% · 바람 5km/h", lo: -3, hi: 1, badge: "눈주의", warn: true, sun: "07:44~17:20" }
+        ]
+      },
+      seorak: {
+        scope: "nation", region: "강원", short: "설악산", lat: 38.1195, lon: 128.4655,
+        label: "강원 · 설악산 대청봉 (1,708m)", temp: "-4°C", feels: "체감 -14°C",
+        cond: "강풍 · 서 25km/h",
+        air: "양양읍 측정소 (16:00)\nPM10 17 (좋음) · PM2.5 10 (좋음)",
+        sun: "일출 07:40 · 일몰 17:12",
+        advice: "고산 능선부 기준 내일(12/26 토) 최저 -16°C 혹한! 12/29~30(화~수) 맑고 바람 약해 최적. 12/31~1/1 눈·강풍 동반으로 탐방 통제 여부 꼭 확인.",
+        hourly: [
+          { h: "06시", t: "-14°", w: "14km/h" }, { h: "08시", t: "-16°", w: "15km/h" },
+          { h: "10시", t: "-14°", w: "16km/h" }, { h: "12시", t: "-12°", w: "16km/h" }, { h: "14시", t: "-11°", w: "18km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "대체로 맑음 · 강수 0% · 바람 19km/h", lo: -11, hi: 2, badge: "무난", warn: false, sun: "07:40~17:11" },
+          { d: "12/26 토", c: "맑음 · 강수 0% · 바람 17km/h", lo: -16, hi: -11, badge: "혹한", warn: true, sun: "07:40~17:12" },
+          { d: "12/27 일", c: "대체로 맑음 · 강수 30% · 바람 17km/h", lo: -14, hi: -5, badge: "한파", warn: true, sun: "07:41~17:13" },
+          { d: "12/28 월", c: "눈날림 · 강수 43% · 바람 17km/h", lo: -6, hi: -1, badge: "결빙", warn: true, sun: "07:41~17:13" },
+          { d: "12/29 화", c: "맑음 · 강수 0% · 바람 15km/h", lo: -9, hi: -4, badge: "무난", warn: false, sun: "07:41~17:14" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 9km/h", lo: -8, hi: -1, badge: "추천", warn: false, sun: "07:41~17:15" },
+          { d: "12/31 목", c: "눈 · 강수 53% · 바람 10km/h", lo: -3, hi: 1, badge: "눈주의", warn: true, sun: "07:42~17:15" }
+        ]
+      },
+      worak: {
+        scope: "nation", region: "충청", short: "월악산", lat: 36.8856, lon: 128.1056,
+        label: "충청 · 월악산 영봉 (1,097m)", temp: "-2°C", feels: "체감 -13°C",
+        cond: "강풍 · 북서 27km/h",
+        air: "살미면 측정소 (16:00)\nPM10 31 (보통) · PM2.5 17 (보통)",
+        sun: "일출 07:38 · 일몰 17:17",
+        advice: "오늘 바람이 27km/h로 거셈. 내일(12/26 토) -14°C 한파에 낮에도 바람 18~22km/h. 12/30(수) 강수 0%·바람 3km/h로 가장 안정적! 12/31 눈 62% 주의.",
+        hourly: [
+          { h: "06시", t: "-13°", w: "13km/h" }, { h: "08시", t: "-14°", w: "15km/h" },
+          { h: "10시", t: "-13°", w: "16km/h" }, { h: "12시", t: "-11°", w: "20km/h" }, { h: "14시", t: "-10°", w: "22km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "이슬비/약한 눈 · 강수 41% · 바람 21km/h", lo: -10, hi: 4, badge: "강풍", warn: true, sun: "07:38~17:16" },
+          { d: "12/26 토", c: "맑음 · 강수 0% · 바람 18km/h", lo: -14, hi: -9, badge: "한파", warn: true, sun: "07:38~17:17" },
+          { d: "12/27 일", c: "구름 조금 · 강수 37% · 바람 8km/h", lo: -13, hi: -3, badge: "한파", warn: true, sun: "07:39~17:18" },
+          { d: "12/28 월", c: "눈날림 · 강수 42% · 바람 13km/h", lo: -3, hi: 2, badge: "결빙", warn: true, sun: "07:39~17:18" },
+          { d: "12/29 화", c: "맑음 · 강수 0% · 바람 13km/h", lo: -6, hi: -2, badge: "추천", warn: false, sun: "07:39~17:19" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 3km/h", lo: -7, hi: 1, badge: "추천", warn: false, sun: "07:40~17:20" },
+          { d: "12/31 목", c: "눈 · 강수 62% · 바람 4km/h", lo: -3, hi: 2, badge: "폭설주의", warn: true, sun: "07:40~17:20" }
+        ]
+      },
+      jiri: {
+        scope: "nation", region: "전라", short: "지리산", lat: 35.3369, lon: 127.7306,
+        label: "전라·경남 · 지리산 천왕봉 (1,915m)", temp: "-2°C", feels: "체감 -13°C",
+        cond: "강풍 · 북서 29km/h",
+        air: "산청읍 측정소 (16:00)\nPM10 26 (좋음) · PM2.5 15 (좋음)",
+        sun: "일출 07:36 · 일몰 17:23",
+        advice: "12/26~28 눈·진눈깨비 확률 42~49%로 미끄럼 주의! 12/29~30(화~수) 맑고 바람 2~10km/h로 설산 종주 베스트. 12/31 진눈깨비 77% 주의.",
+        hourly: [
+          { h: "06시", t: "-11°", w: "18km/h" }, { h: "08시", t: "-11°", w: "16km/h" },
+          { h: "10시", t: "-9°", w: "18km/h" }, { h: "12시", t: "-8°", w: "21km/h" }, { h: "14시", t: "-8°", w: "21km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "눈/비 · 강수 91% · 바람 22km/h", lo: -8, hi: 4, badge: "강풍·눈", warn: true, sun: "07:35~17:22" },
+          { d: "12/26 토", c: "눈 · 강수 42% · 바람 18km/h", lo: -11, hi: -8, badge: "눈·결빙", warn: true, sun: "07:36~17:23" },
+          { d: "12/27 일", c: "눈날림 · 강수 49% · 바람 11km/h", lo: -10, hi: -3, badge: "결빙", warn: true, sun: "07:36~17:23" },
+          { d: "12/28 월", c: "눈날림 · 강수 45% · 바람 13km/h", lo: -3, hi: 2, badge: "결빙", warn: true, sun: "07:36~17:24" },
+          { d: "12/29 화", c: "대체로 맑음 · 강수 0% · 바람 10km/h", lo: -4, hi: -1, badge: "추천", warn: false, sun: "07:37~17:25" },
+          { d: "12/30 수", c: "대체로 맑음 · 강수 0% · 바람 2km/h", lo: -5, hi: 3, badge: "추천", warn: false, sun: "07:37~17:25" },
+          { d: "12/31 목", c: "눈·비 섞임 · 강수 77% · 바람 4km/h", lo: -2, hi: 3, badge: "주의", warn: true, sun: "07:37~17:26" }
+        ]
+      },
+      palgong: {
+        scope: "nation", region: "경상", short: "팔공산", lat: 36.0169, lon: 128.6956,
+        label: "경상 · 팔공산 비로봉 (1,192m)", temp: "1°C", feels: "체감 -7°C",
+        cond: "강풍 · 북서 25km/h",
+        air: "신암동 측정소 (16:00)\nPM10 30 (좋음) · PM2.5 15 (좋음)",
+        sun: "일출 07:34 · 일몰 17:17",
+        advice: "내일(12/26 토) 맑지만 바람 25~28km/h 강풍 주의! 12/27(일)과 12/30(수) 강수 0%·바람 약해 겨울 산행 추천. 12/31 눈 58% 예보.",
+        hourly: [
+          { h: "06시", t: "-11°", w: "20km/h" }, { h: "08시", t: "-11°", w: "23km/h" },
+          { h: "10시", t: "-9°", w: "26km/h" }, { h: "12시", t: "-8°", w: "28km/h" }, { h: "14시", t: "-6°", w: "27km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "이슬비 · 강수 70% · 바람 20km/h", lo: -6, hi: 6, badge: "강풍", warn: true, sun: "07:33~17:16" },
+          { d: "12/26 토", c: "강풍 · 강수 0% · 바람 25km/h", lo: -11, hi: -6, badge: "강풍·한파", warn: true, sun: "07:34~17:17" },
+          { d: "12/27 일", c: "대체로 맑음 · 강수 0% · 바람 11km/h", lo: -10, hi: -1, badge: "추천", warn: false, sun: "07:34~17:18" },
+          { d: "12/28 월", c: "이슬비 · 강수 41% · 바람 10km/h", lo: -3, hi: 4, badge: "미끄럼", warn: true, sun: "07:34~17:18" },
+          { d: "12/29 화", c: "대체로 맑음 · 강수 0% · 바람 17km/h", lo: -3, hi: 0, badge: "무난", warn: false, sun: "07:35~17:19" },
+          { d: "12/30 수", c: "대체로 맑음 · 강수 0% · 바람 4km/h", lo: -5, hi: 3, badge: "추천", warn: false, sun: "07:35~17:20" },
+          { d: "12/31 목", c: "눈 · 강수 58% · 바람 3km/h", lo: -2, hi: 3, badge: "눈주의", warn: true, sun: "07:35~17:20" }
+        ]
+      },
+      halla: {
+        scope: "nation", region: "제주", short: "한라산", lat: 33.3617, lon: 126.5292,
+        label: "제주 · 한라산 백록담 (1,947m)", temp: "2°C", feels: "체감 -10°C",
+        cond: "강풍 · 북서 34km/h",
+        air: "강정동 측정소 (16:00)\nPM10 20 (좋음) · PM2.5 12 (좋음)",
+        sun: "일출 07:36 · 일몰 17:33",
+        advice: "12/25~27 눈 74~100% + 강풍 23~34km/h! 한라산국립공원 실시간 탐방 통제 확인 필수. 12/29~30(화~수) 구름 많지만 강수 0%·바람 약함.",
+        hourly: [
+          { h: "06시", t: "-3°", w: "26km/h" }, { h: "08시", t: "-5°", w: "24km/h" },
+          { h: "10시", t: "-4°", w: "23km/h" }, { h: "12시", t: "-4°", w: "22km/h" }, { h: "14시", t: "-3°", w: "24km/h" }
+        ],
+        days: [
+          { d: "12/25 금", c: "눈·비 · 강수 100% · 바람 28km/h", lo: -1, hi: 9, badge: "폭설·강풍", warn: true, sun: "07:35~17:32" },
+          { d: "12/26 토", c: "눈 · 강수 91% · 바람 23km/h", lo: -5, hi: -1, badge: "폭설주의", warn: true, sun: "07:36~17:33" },
+          { d: "12/27 일", c: "눈 · 강수 74% · 바람 17km/h", lo: -3, hi: -1, badge: "눈주의", warn: true, sun: "07:36~17:33" },
+          { d: "12/28 월", c: "대체로 흐림 · 강수 45% · 바람 14km/h", lo: -1, hi: 3, badge: "결빙", warn: true, sun: "07:36~17:34" },
+          { d: "12/29 화", c: "대체로 흐림 · 강수 0% · 바람 10km/h", lo: 0, hi: 4, badge: "무난", warn: false, sun: "07:37~17:34" },
+          { d: "12/30 수", c: "구름 조금 · 강수 0% · 바람 3km/h", lo: 0, hi: 4, badge: "추천", warn: false, sun: "07:37~17:35" },
+          { d: "12/31 목", c: "비 · 강수 87% · 바람 7km/h", lo: 3, hi: 9, badge: "우천주의", warn: true, sun: "07:37~17:36" }
+        ]
+      }
+    };
+
+    const WX_PRESETS = ["맑음", "구름 많음", "눈", "비", "강풍·한파", "안개"];
+    const BASE_GEAR = [
+      // 동계 한파 (winter)
+      { id: "g5",  mode: "winter", cat: "빙판 · 하체", n: "아이젠 (체인젠 · 신발 사이즈 확인)", req: true },
+      { id: "w1",  mode: "winter", cat: "빙판 · 하체", n: "스패츠 (게이터 · 눈 유입 차단)", req: false },
+      { id: "w2",  mode: "winter", cat: "빙판 · 하체", n: "기모 등산 바지 / 방풍 오버트라우저", req: true },
+      { id: "w3",  mode: "winter", cat: "빙판 · 하체", n: "여분 메리노울 두꺼운 양말 (1켤레)", req: false },
+      { id: "g7",  mode: "winter", cat: "방한 레이어링", n: "방풍 하드쉘 + 경량 패딩", req: true },
+      { id: "w4",  mode: "winter", cat: "방한 레이어링", n: "흡습속건 베이스레이어 (면 소재 금지)", req: true },
+      { id: "w5",  mode: "winter", cat: "방한 레이어링", n: "플리스 / 보온 중간층", req: false },
+      { id: "w6",  mode: "winter", cat: "방한 레이어링", n: "정상 휴식용 헤비 다운 (우모복)", req: false },
+      { id: "g6",  mode: "winter", cat: "손 · 머리 · 얼굴", n: "쇠줄 장갑 · 방한 장갑", req: true },
+      { id: "w7",  mode: "winter", cat: "손 · 머리 · 얼굴", n: "얇은 속장갑 (터치 가능 · 여분)", req: false },
+      { id: "g8",  mode: "winter", cat: "손 · 머리 · 얼굴", n: "비니 / 바라클라바 · 넥워머", req: true },
+      { id: "w8",  mode: "winter", cat: "손 · 머리 · 얼굴", n: "립밤 · 겨울용 선크림 · 고글/선글라스", req: false },
+      { id: "w9",  mode: "winter", cat: "보온 · 비상", n: "붙이는/흔드는 핫팩 (4개 이상)", req: false },
+      { id: "w10", mode: "winter", cat: "보온 · 비상", n: "은박 비상담요 (저체온증 대비)", req: true },
+
+      // 기본 공통 (basic)
+      { id: "g1",  mode: "basic", cat: "신발 · 배낭 · 스틱", n: "등산화 · 기능성 등산 양말", req: true },
+      { id: "g2",  mode: "basic", cat: "신발 · 배낭 · 스틱", n: "등산 스틱 (양손 · 무릎 보호)", req: true },
+      { id: "b1",  mode: "basic", cat: "신발 · 배낭 · 스틱", n: "등산 배낭 (20~35L) + 레인커버", req: true },
+      { id: "g4",  mode: "basic", cat: "조명 · 전력", n: "헤드랜턴 + 여분 건전지", req: true },
+      { id: "b2",  mode: "basic", cat: "조명 · 전력", n: "보조배터리 (10,000mAh+) + 충전 케이블", req: true },
+      { id: "g3",  mode: "basic", cat: "식수 · 행동식", n: "보온병 (뜨거운 물 500ml+)", req: true },
+      { id: "b3",  mode: "basic", cat: "식수 · 행동식", n: "생수 · 이온음료 (500ml × 2병)", req: true },
+      { id: "b4",  mode: "basic", cat: "식수 · 행동식", n: "행동식 (에너지바 · 초콜릿 · 견과류 · 젤)", req: false },
+      { id: "b5",  mode: "basic", cat: "식수 · 행동식", n: "지퍼백 · 개인 쓰레기봉투", req: false },
+      { id: "b6",  mode: "basic", cat: "구급 · 필수", n: "개인 구급키트 (밴드 · 진통제 · 소독약)", req: true },
+      { id: "b7",  mode: "basic", cat: "구급 · 필수", n: "신분증 · 소액 현금 · 비상 카드", req: true },
+      { id: "b8",  mode: "basic", cat: "구급 · 필수", n: "호루라기 (구조 신호용)", req: false },
+      { id: "b9",  mode: "basic", cat: "구급 · 필수", n: "물티슈 · 두루마리 휴지 / 손수건", req: false },
+      { id: "b10", mode: "basic", cat: "구급 · 필수", n: "오프라인 지도 저장 (산길샘/네이버맵)", req: false },
+
+      // 차박 (chabak)
+      { id: "c1",  mode: "chabak", cat: "안전 · 환기", n: "일산화탄소(CO) 경보기 (동계 필수!)", req: true },
+      { id: "c2",  mode: "chabak", cat: "안전 · 환기", n: "창문 틈 환기 · 모기장 / 결로 닦을 타월", req: true },
+      { id: "c3",  mode: "chabak", cat: "안전 · 환기", n: "차량용 소형 소화기 · 구급약 확인", req: false },
+      { id: "c4",  mode: "chabak", cat: "취침 · 단열", n: "차박 매트 / 평탄화 보드", req: true },
+      { id: "c5",  mode: "chabak", cat: "취침 · 단열", n: "동계 침낭 / 두꺼운 이불 · 담요", req: true },
+      { id: "c6",  mode: "chabak", cat: "취침 · 단열", n: "윈도우 단열커버 / 암막 가림막", req: true },
+      { id: "c7",  mode: "chabak", cat: "취침 · 단열", n: "베개 · 수면 안대 / 귀마개", req: false },
+      { id: "c8",  mode: "chabak", cat: "취침 · 단열", n: "전기요 / 무시동히터 · 차량 캠핑모드 체크", req: false },
+      { id: "c9",  mode: "chabak", cat: "전력 · 조명", n: "휴대용 파워뱅크 · DC/C타입 케이블", req: true },
+      { id: "c10", mode: "chabak", cat: "전력 · 조명", n: "실내 무드등 · LED 랜턴", req: false },
+      { id: "c11", mode: "chabak", cat: "전력 · 조명", n: "성애 제거기 · 눈 빗자루 / 워셔액 체크", req: false },
+      { id: "c12", mode: "chabak", cat: "조리 · 생활", n: "간편식 · 라면 · 즉석밥 · 생수 (1.5L+)", req: false },
+      { id: "c13", mode: "chabak", cat: "조리 · 생활", n: "폴딩 체어 · 미니 테이블", req: false },
+      { id: "c14", mode: "chabak", cat: "조리 · 생활", n: "세면도구 · 수건 · 물티슈 · 키친타월", req: true },
+      { id: "c15", mode: "chabak", cat: "조리 · 생활", n: "실내 슬리퍼 · 잠옷 / 여벌 속옷", req: false },
+      { id: "c16", mode: "chabak", cat: "조리 · 생활", n: "대형 쓰레기봉투 · 밀폐팩", req: false },
+
+      // 추가 · 화기 (extra)
+      { id: "g9",  mode: "extra", cat: "화기 · 취사", n: "동계용 이소가스 + 소토 버너", req: false },
+      { id: "e1",  mode: "extra", cat: "화기 · 취사", n: "방풍 바람막이 · 라이터 / 점화기", req: false },
+      { id: "e2",  mode: "extra", cat: "화기 · 취사", n: "티타늄 컵 / 코펠 · 수저", req: false },
+      { id: "e3",  mode: "extra", cat: "화기 · 취사", n: "커피 드립백 / 핫초코 · 국물 팩", req: false },
+      { id: "g10", mode: "extra", cat: "회복 · 편의", n: "무릎 보호대 · 스포츠 테이핑", req: false },
+      { id: "e4",  mode: "extra", cat: "회복 · 편의", n: "하산 후 여벌 옷 · 양말 (차 보관)", req: false },
+      { id: "e5",  mode: "extra", cat: "회복 · 편의", n: "온천/스파용 파우치 (속옷 · 수건 · 세안)", req: false },
+      { id: "e6",  mode: "extra", cat: "회복 · 편의", n: "핸드크림 · 보습 로션", req: false },
+      { id: "e7",  mode: "extra", cat: "회복 · 편의", n: "카메라 · 액션캠 · 미니 삼각대", req: false }
+    ];
+
+    function showToast(msg, ms) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), ms || 1900);
+    }
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+    function simpleHash(pin) {
+      // Lightweight non-plaintext hash for UI lock prototype
+      if (!pin) return "";
+      let h = 2166136261;
+      for (let i = 0; i < pin.length; i++) {
+        h ^= pin.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "p:" + (h >>> 0).toString(16);
+    }
+
+    function getMembers() {
+      return DEFAULT_MEMBERS.map(d => {
+        const raw = localStorage.getItem("mb:" + d.id);
+        if (!raw) return { ...d };
+        try { return { ...d, ...JSON.parse(raw) }; } catch (_) { return { ...d }; }
+      });
+    }
+
+    function getUnlockedSet() {
+      try { return new Set(JSON.parse(sessionStorage.getItem("hk4:unlocked") || "[]")); }
+      catch (_) { return new Set(); }
+    }
+    function markUnlocked(id) {
+      const s = getUnlockedSet();
+      s.add(id);
+      sessionStorage.setItem("hk4:unlocked", JSON.stringify([...s]));
+    }
+
+    let activeSpace = sessionStorage.getItem("hk4:space") || "group"; // "group" | "m1".."m4"
+    let activeMain = sessionStorage.getItem("hk4:main") || "log";
+    let activeMt = sessionStorage.getItem("hk4:mt") || "bukhan";
+    let activeSub = sessionStorage.getItem("hk4:sub") || "info";
+    let activeWmt = sessionStorage.getItem("hk4:wmt") || "bukhan";
+    let gearMode = sessionStorage.getItem("hk4:gmode") || "winter";
+    let sortOrder = sessionStorage.getItem("hk4:sort") || "desc";
+    let selectedWx = "맑음";
+    let pendingImg = "";
+    let modalShotId = null;
+    let pendingPinSpace = null;
+
+    function spaceLabel(sp) {
+      if (sp === "group") return "공용 단체방";
+      const m = getMembers().find(x => x.id === sp);
+      return m ? `${m.name} 개인방` : "개인방";
+    }
+
+    function renderSpaceBar() {
+      const bar = document.getElementById("spaceBar");
+      bar.innerHTML = "";
+      const members = getMembers();
+      const unlocked = getUnlockedSet();
+
+      const gBtn = document.createElement("button");
+      gBtn.type = "button";
+      gBtn.className = "space-btn group" + (activeSpace === "group" ? " active" : "");
+      gBtn.textContent = "공용 단체방";
+      gBtn.addEventListener("click", () => tryEnterSpace("group"));
+      bar.appendChild(gBtn);
+
+      members.forEach(m => {
+        const b = document.createElement("button");
+        b.type = "button";
+        const locked = !!m.pinHash && !unlocked.has(m.id);
+        b.className = "space-btn" + (activeSpace === m.id ? " active" : "");
+        b.textContent = m.name + (locked ? " 🔒" : "");
+        b.addEventListener("click", () => tryEnterSpace(m.id));
+        bar.appendChild(b);
+      });
+
+      document.getElementById("heroSub").textContent =
+        activeSpace === "group"
+          ? "공용 단체방 · 멤버 4명 함께 기록"
+          : `${spaceLabel(activeSpace)} · 내 기록 & 장비 공간`;
+    }
+
+    function tryEnterSpace(sp) {
+      if (sp === "group") {
+        activeSpace = "group";
+        sessionStorage.setItem("hk4:space", sp);
+        refreshAll();
+        return;
+      }
+      const m = getMembers().find(x => x.id === sp);
+      if (m && m.pinHash && !getUnlockedSet().has(m.id)) {
+        pendingPinSpace = m;
+        document.getElementById("pinTitle").textContent = `${m.name} 개인방 잠금`;
+        document.getElementById("pinInput").value = "";
+        document.getElementById("pinModal").classList.remove("hidden");
+        setTimeout(() => document.getElementById("pinInput").focus(), 50);
+        return;
+      }
+      activeSpace = sp;
+      sessionStorage.setItem("hk4:space", sp);
+      refreshAll();
+    }
+
+    // PIN modal
+    document.getElementById("cancelPinBtn").addEventListener("click", () => {
+      pendingPinSpace = null;
+      document.getElementById("pinModal").classList.add("hidden");
+    });
+    document.getElementById("unlockPinBtn").addEventListener("click", () => {
+      if (!pendingPinSpace) return;
+      const val = document.getElementById("pinInput").value.trim();
+      if (simpleHash(val) !== pendingPinSpace.pinHash) {
+        showToast("PIN이 맞지 않아요.");
+        return;
+      }
+      markUnlocked(pendingPinSpace.id);
+      activeSpace = pendingPinSpace.id;
+      sessionStorage.setItem("hk4:space", activeSpace);
+      pendingPinSpace = null;
+      document.getElementById("pinModal").classList.add("hidden");
+      refreshAll();
+      showToast(`${spaceLabel(activeSpace)} 열림!`);
+    });
+
+    // Member & PIN settings modal (requires current PIN to modify/clear an existing PIN)
+    document.getElementById("manageMembersBtn").addEventListener("click", () => {
+      const box = document.getElementById("memberRows");
+      box.innerHTML = "";
+      getMembers().forEach(m => {
+        const div = document.createElement("div");
+        div.className = "member-row";
+        div.style.gridTemplateColumns = "1fr";
+        div.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
+            <input type="text" data-mname="${m.id}" value="${escapeHtml(m.name)}" placeholder="이름" style="min-height:40px;" />
+            ${m.pinHash
+              ? `<button type="button" class="btn btn-ghost btn-sm" data-clearpin="${m.id}">PIN 해제</button>`
+              : `<span style="font-size:11px;color:var(--muted);font-weight:700;padding:0 6px;">잠금 없음</span>`}
+          </div>
+          <div style="display:grid;grid-template-columns:${m.pinHash ? "1fr 1fr" : "1fr"};gap:6px;margin-top:6px;">
+            ${m.pinHash ? `<input type="password" inputmode="numeric" maxlength="4" data-oldpin="${m.id}" placeholder="기존 PIN 4자리" style="min-height:38px;text-align:center;" />` : ""}
+            <input type="password" inputmode="numeric" maxlength="4" data-mpin="${m.id}" placeholder="${m.pinHash ? "새 PIN 4자리 (변경 시)" : "새 PIN 4자리 설정"}" style="min-height:38px;text-align:center;" />
+          </div>
+        `;
+        box.appendChild(div);
+      });
+      box.querySelectorAll("[data-clearpin]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.clearpin;
+          const m = getMembers().find(x => x.id === id);
+          const oldEl = document.querySelector(`[data-oldpin="${id}"]`);
+          const oldVal = oldEl ? oldEl.value.trim() : "";
+          if (!oldVal || simpleHash(oldVal) !== m.pinHash) {
+            showToast(`${m.name}의 기존 PIN 4자리를 먼저 입력해 줘!`);
+            if (oldEl) oldEl.focus();
+            return;
+          }
+          localStorage.setItem("mb:" + id, JSON.stringify({ id, name: m.name, pinHash: "" }));
+          showToast(`${m.name} PIN을 해제했어요.`);
+          document.getElementById("manageMembersBtn").click();
+          renderSpaceBar();
+        });
+      });
+      document.getElementById("memberModal").classList.remove("hidden");
+    });
+
+    document.getElementById("closeMemberBtn").addEventListener("click", () => {
+      document.getElementById("memberModal").classList.add("hidden");
+    });
+    document.getElementById("saveMemberBtn").addEventListener("click", () => {
+      let hasError = false;
+      const pendingWrites = [];
+      getMembers().forEach(m => {
+        const nameEl = document.querySelector(`[data-mname="${m.id}"]`);
+        const oldEl = document.querySelector(`[data-oldpin="${m.id}"]`);
+        const pinEl = document.querySelector(`[data-mpin="${m.id}"]`);
+        const name = (nameEl && nameEl.value.trim()) || m.name;
+        const oldPin = oldEl ? oldEl.value.trim() : "";
+        const newPin = pinEl ? pinEl.value.trim() : "";
+        let pinHash = m.pinHash || "";
+        if (newPin) {
+          if (newPin.length !== 4) {
+            showToast(`${m.name} 새 PIN은 4자리 숫자로 입력해 줘!`);
+            hasError = true;
+            return;
+          }
+          if (m.pinHash && simpleHash(oldPin) !== m.pinHash) {
+            showToast(`${m.name}의 기존 PIN이 맞지 않아요!`);
+            hasError = true;
+            return;
+          }
+          pinHash = simpleHash(newPin);
+          markUnlocked(m.id);
+        }
+        pendingWrites.push([m.id, { id: m.id, name, pinHash }]);
+      });
+      if (hasError) return;
+      pendingWrites.forEach(([id, obj]) => localStorage.setItem("mb:" + id, JSON.stringify(obj)));
+      document.getElementById("memberModal").classList.add("hidden");
+      refreshAll();
+      showToast("멤버·PIN 설정 저장 완료!");
+    });
+
+    // Mountains scoped by activeSpace! Group room keeps 북한산/관악산; personal rooms start completely empty (0 mountains).
+    function getCustomMountains() {
+      const out = {};
+      const prefix = `um:${activeSpace}:`;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (k.startsWith(prefix)) {
+          try {
+            const m = JSON.parse(localStorage.getItem(k));
+            if (m && m.id) out[m.id] = { ...m, custom: true };
+          } catch (_) {}
+        } else if (activeSpace === "group" && k.startsWith("um:") && !k.includes(":", 3)) {
+          try {
+            const m = JSON.parse(localStorage.getItem(k));
+            if (m && m.id) out[m.id] = { ...m, custom: true };
+          } catch (_) {}
+        }
+      }
+      return out;
+    }
+    function getAllMountains() {
+      return activeSpace === "group"
+        ? { ...MOUNTAINS, ...getCustomMountains() }
+        : { ...getCustomMountains() };
+    }
+
+    function getSpaceShots() {
+      const out = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("hs:")) {
+          try {
+            const s = JSON.parse(localStorage.getItem(k));
+            const sp = s.space || "group"; // Keep older shots inside 공용 단체방
+            if (sp === activeSpace) out.push(s);
+          } catch (_) {}
+        }
+      }
+      return out.sort((a, b) => {
+        const cmp = (a.date || "").localeCompare(b.date || "") || ((a.created || 0) - (b.created || 0));
+        return sortOrder === "asc" ? cmp : -cmp;
+      });
+    }
+
+    function updateGlobalStats() {
+      const allMts = getAllMountains();
+      const shots = getSpaceShots();
+      const totalMts = Object.keys(allMts).length;
+      const visited = new Set(shots.map(s => s.mt).filter(id => allMts[id])).size;
+      const km = shots.reduce((s, x) => s + (parseFloat(x.dist) || 0), 0);
+      document.getElementById("statMts").textContent = `${visited} / ${totalMts}`;
+      document.getElementById("statShots").textContent = String(shots.length);
+      document.getElementById("statKm").textContent = km.toFixed(km % 1 ? 1 : 0);
+    }
+
+    function renderMtTabs() {
+      const allMts = getAllMountains();
+      const shots = getSpaceShots();
+      const ids = Object.keys(allMts);
+      if (!allMts[activeMt]) activeMt = ids[0] || "";
+      const row = document.getElementById("mtTabsRow");
+      row.innerHTML = "";
+      const mtList = Object.values(allMts).sort((a, b) => {
+        const aDates = shots.filter(s => s.mt === a.id).map(s => s.date || "").sort();
+        const bDates = shots.filter(s => s.mt === b.id).map(s => s.date || "").sort();
+        const aKey = aDates.length ? aDates[sortOrder === "asc" ? 0 : aDates.length - 1] : "";
+        const bKey = bDates.length ? bDates[sortOrder === "asc" ? 0 : bDates.length - 1] : "";
+        if (aKey && !bKey) return -1;
+        if (!aKey && bKey) return 1;
+        if (aKey && bKey) {
+          const cmp = aKey.localeCompare(bKey);
+          if (cmp !== 0) return sortOrder === "asc" ? cmp : -cmp;
+        }
+        return 0;
+      });
+      mtList.forEach(m => {
+        const cnt = shots.filter(s => s.mt === m.id).length;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "mt-btn" + (m.id === activeMt ? " active" : "");
+        b.innerHTML = `${escapeHtml(m.name)} <span class="mt-badge">${cnt}</span>`;
+        b.addEventListener("click", () => {
+          activeMt = m.id;
+          sessionStorage.setItem("hk4:mt", activeMt);
+          renderMountainView();
+        });
+        row.appendChild(b);
+      });
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "mt-btn mt-btn-add";
+      addBtn.textContent = "＋ 산 추가";
+      addBtn.addEventListener("click", () => document.getElementById("addMtModal").classList.remove("hidden"));
+      row.appendChild(addBtn);
+    }
+
+    document.getElementById("cancelAddMtBtn").addEventListener("click", () => document.getElementById("addMtModal").classList.add("hidden"));
+    document.getElementById("confirmAddMtBtn").addEventListener("click", () => {
+      const name = document.getElementById("newMtName").value.trim();
+      if (!name) { showToast("산 이름을 입력해 줘!"); return; }
+      const peak = document.getElementById("newMtPeak").value.trim() || "정상";
+      const alt = document.getElementById("newMtAlt").value.trim() || "-";
+      const region = document.getElementById("newMtRegion").value.trim() || "직접 추가";
+      const dist = parseFloat(document.getElementById("newMtDist").value || "0") || 0;
+      const hours = parseFloat(document.getElementById("newMtHrs").value || "3") || 3;
+      const courseTxt = document.getElementById("newMtCourse").value.trim();
+      const id = "cm-" + Date.now();
+      localStorage.setItem(`um:${activeSpace}:${id}`, JSON.stringify({
+        id, name, peak, alt, region, access: "직접 등록", dist, hours, gain: "-",
+        level: "직접 기록", tags: ["추가한 산"],
+        courses: courseTxt ? [courseTxt] : [`${name} ${peak} 코스`],
+        warn: "하산 전 일몰 시간과 기상 상태를 꼭 확인하세요.",
+        tip: "산행 다녀온 뒤 인증 사진첩에 사진과 그날 날씨를 남겨 보세요.",
+        custom: true
+      }));
+      activeMt = id;
+      sessionStorage.setItem("hk4:mt", id);
+      ["newMtName", "newMtPeak", "newMtAlt", "newMtRegion", "newMtDist", "newMtHrs", "newMtCourse"].forEach(k => document.getElementById(k).value = "");
+      document.getElementById("addMtModal").classList.add("hidden");
+      refreshAll();
+      showToast(`${name} 탭을 추가했어요!`);
+    });
+
+    function switchMain(main) {
+      activeMain = main;
+      sessionStorage.setItem("hk4:main", main);
+      document.querySelectorAll(".main-btn").forEach(b => b.classList.toggle("active", b.dataset.main === main));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + main));
+      if (main === "log") renderMountainView();
+      if (main === "weather") renderWeather();
+      if (main === "gear") renderGear();
+      if (main === "rank") renderRank();
+    }
+    document.querySelectorAll(".main-btn").forEach(b => b.addEventListener("click", () => switchMain(b.dataset.main)));
+
+    function switchSub(sub) {
+      activeSub = sub;
+      sessionStorage.setItem("hk4:sub", sub);
+      document.querySelectorAll(".sub-btn").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
+      document.getElementById("sub-info").style.display = sub === "info" ? "block" : "none";
+      document.getElementById("sub-album").style.display = sub === "album" ? "block" : "none";
+    }
+    document.querySelectorAll(".sub-btn").forEach(b => b.addEventListener("click", () => switchSub(b.dataset.sub)));
+
+    document.getElementById("sortOrderBtn").addEventListener("click", () => {
+      sortOrder = sortOrder === "desc" ? "asc" : "desc";
+      sessionStorage.setItem("hk4:sort", sortOrder);
+      renderMountainView();
+      showToast(sortOrder === "desc" ? "최신 날짜순으로 정렬했어요!" : "오래된 날짜순으로 정렬했어요!");
+    });
+
+    function renderWxPicks() {
+      const box = document.getElementById("wxPicks");
+      box.innerHTML = "";
+      WX_PRESETS.forEach(w => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "wx-chip" + (selectedWx === w ? " active" : "");
+        b.textContent = w;
+        b.addEventListener("click", () => { selectedWx = w; renderWxPicks(); });
+        box.appendChild(b);
+      });
+    }
+
+    function renderMountainView() {
+      renderMtTabs();
+      document.getElementById("sortOrderBtn").textContent = sortOrder === "desc" ? "정렬: 최신순" : "정렬: 오래된순";
+      const allMts = getAllMountains();
+      const m = allMts[activeMt];
+      const subTabsEl = document.querySelector(".sub-tabs");
+      if (!m) {
+        subTabsEl.style.display = "none";
+        document.getElementById("sub-info").style.display = "block";
+        document.getElementById("sub-album").style.display = "none";
+        document.getElementById("mtInfoCard").innerHTML = `
+          <div class="empty-msg" style="padding:26px 10px;">
+            아직 <strong>${escapeHtml(spaceLabel(activeSpace))}</strong>에 추가된 산이 없어요.<br/>
+            위 <strong>＋ 산 추가</strong> 버튼을 눌러 내 첫 산을 등록해 보세요!
+          </div>
+          <button type="button" class="btn" id="emptyAddMtBtn" style="width:100%;">＋ 첫 산 추가하기</button>
+        `;
+        document.getElementById("emptyAddMtBtn").addEventListener("click", () => {
+          document.getElementById("addMtModal").classList.remove("hidden");
+        });
+        updateBottomWxBar("bukhan");
+        return;
+      }
+      subTabsEl.style.display = "grid";
+      const mtShots = getSpaceShots().filter(s => s.mt === m.id);
+      document.getElementById("subShotCnt").textContent = String(mtShots.length);
+
+      document.getElementById("mtInfoCard").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div class="mt-name">${escapeHtml(m.name)} ${escapeHtml(m.peak)} <span class="mt-alt">${escapeHtml(m.alt)}</span></div>
+          ${m.custom ? `<button type="button" class="btn btn-ghost btn-sm" id="delMtBtn">삭제</button>` : ""}
+        </div>
+        <div class="mt-tags">
+          <span class="tag">${escapeHtml(m.region)}</span>
+          ${(m.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+        </div>
+        <div class="spec-grid">
+          <div class="spec"><div class="spec-k">접근성</div><div class="spec-v">${escapeHtml(m.access)}</div></div>
+          <div class="spec"><div class="spec-k">대표 거리</div><div class="spec-v">${m.dist}km · ${m.hours}h</div></div>
+          <div class="spec"><div class="spec-k">고도차</div><div class="spec-v">${escapeHtml(m.gain)}</div></div>
+          <div class="spec"><div class="spec-k">난이도</div><div class="spec-v">${escapeHtml(m.level)}</div></div>
+        </div>
+        <div class="course-box">
+          ${(m.courses || []).map(c => `<div style="margin:3px 0;">• ${escapeHtml(c)}</div>`).join("")}
+          <div style="margin-top:7px;font-weight:700;color:var(--slate);">${escapeHtml(m.tip || "")}</div>
+        </div>
+        <div class="warn-line">⚠ ${escapeHtml(m.warn || "")}</div>
+      `;
+
+      const delBtn = document.getElementById("delMtBtn");
+      if (delBtn) delBtn.addEventListener("click", () => {
+        localStorage.removeItem(`um:${activeSpace}:${m.id}`);
+        localStorage.removeItem("um:" + m.id);
+        activeMt = Object.keys(getAllMountains())[0] || "";
+        sessionStorage.setItem("hk4:mt", activeMt);
+        refreshAll();
+        showToast(`${m.name} 탭을 삭제했어요.`);
+      });
+
+      document.getElementById("shotFormTitle").textContent = `${spaceLabel(activeSpace)} · ${m.name} 인증샷`;
+      document.getElementById("albumGridTitle").textContent = `${m.name} 인증 사진첩 (${mtShots.length})`;
+      document.getElementById("shotCourse").placeholder = `코스 (예: ${m.peak} 왕복)`;
+      document.getElementById("shotDist").value = String(m.dist || 0);
+      document.getElementById("shotHrs").value = String(m.hours || 3);
+
+      const w = WEATHER_DATA[m.id] || WEATHER_DATA.bukhan;
+      const tempField = document.getElementById("shotTemp");
+      if (!tempField.dataset.touched) tempField.value = WEATHER_DATA[m.id] ? `${w.temp} (${w.feels})` : "";
+      updateBottomWxBar(WEATHER_DATA[m.id] ? m.id : "bukhan");
+
+      const gridBox = document.getElementById("albumGridBox");
+      if (!mtShots.length) {
+        gridBox.innerHTML = `<div class="empty-msg">아직 ${escapeHtml(spaceLabel(activeSpace))}의 ${escapeHtml(m.name)} 인증샷이 없어요.</div>`;
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "album-grid";
+        mtShots.forEach(s => {
+          const card = document.createElement("div");
+          card.className = "shot-card";
+          const wxLabel = [s.wx, s.wxNote].filter(Boolean).join(" · ") || "날씨 미기록";
+          card.innerHTML = `
+            <div class="shot-img-wrap">
+              ${s.img ? `<img src="${s.img}" alt="${escapeHtml(s.course || m.name)}" />` : `<span style="font-size:12px;font-weight:800;color:var(--muted);">${escapeHtml(m.peak)}</span>`}
+            </div>
+            <div class="shot-title">${escapeHtml(s.course || m.peak)}</div>
+            <div class="shot-meta">${escapeHtml(s.date || "")} · ${s.dist || 0}km</div>
+            <div class="shot-wx">${escapeHtml(wxLabel)}</div>
+          `;
+          card.addEventListener("click", () => openModal(s, m.name));
+          grid.appendChild(card);
+        });
+        gridBox.innerHTML = "";
+        gridBox.appendChild(grid);
+      }
+      switchSub(activeSub);
+    }
+
+    document.getElementById("shotTemp").addEventListener("input", () => { document.getElementById("shotTemp").dataset.touched = "1"; });
+
+    function compressImage(file, maxDim = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("shotFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        pendingImg = await compressImage(f, 640, 0.72);
+        const prev = document.getElementById("shotPreview");
+        prev.src = pendingImg;
+        prev.style.display = "block";
+        document.getElementById("shotDropTitle").textContent = "사진 선택 완료! (눌러서 변경)";
+        document.getElementById("shotDropSub").style.display = "none";
+      } catch (_) { showToast("사진을 불러오지 못했어요."); }
+    });
+
+    document.getElementById("saveShotBtn").addEventListener("click", () => {
+      const m = getAllMountains()[activeMt] || MOUNTAINS.bukhan;
+      const course = document.getElementById("shotCourse").value.trim() || `${m.peak} 왕복`;
+      const date = document.getElementById("shotDate").value;
+      const dist = parseFloat(document.getElementById("shotDist").value || String(m.dist));
+      const hrs = parseFloat(document.getElementById("shotHrs").value || String(m.hours));
+      const wxNote = document.getElementById("shotTemp").value.trim();
+      const memo = document.getElementById("shotMemo").value.trim();
+      const id = "s-" + Date.now();
+      try {
+        localStorage.setItem("hs:" + id, JSON.stringify({
+          id, space: activeSpace, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: pendingImg || "", created: Date.now()
+        }));
+      } catch (_) { showToast("저장 공간이 부족해요. 예전 사진 몇 장을 지워 줘!"); return; }
+      pendingImg = "";
+      document.getElementById("shotFile").value = "";
+      document.getElementById("shotPreview").style.display = "none";
+      document.getElementById("shotDropTitle").textContent = "＋ 정상 인증샷 선택 / 촬영";
+      document.getElementById("shotDropSub").style.display = "block";
+      document.getElementById("shotCourse").value = "";
+      document.getElementById("shotMemo").value = "";
+      delete document.getElementById("shotTemp").dataset.touched;
+      refreshAll();
+      showToast(`${spaceLabel(activeSpace)} · ${m.name} 저장 완료!`);
+    });
+
+    function openModal(s, mtName) {
+      modalShotId = s.id;
+      const img = document.getElementById("modalImg");
+      if (s.img) { img.src = s.img; img.style.display = "block"; }
+      else img.style.display = "none";
+      const wxLine = [s.wx, s.wxNote].filter(Boolean).join(" · ");
+      document.getElementById("modalTitle").textContent = `${mtName} · ${s.course || ""}`;
+      document.getElementById("modalMeta").textContent = `${spaceLabel(s.space || "group")} · ${s.date || ""} · ${s.dist || 0}km · ${s.hrs || 0}시간` + (wxLine ? ` · ${wxLine}` : "");
+      const memo = document.getElementById("modalMemo");
+      if (s.memo) { memo.textContent = s.memo; memo.style.display = "block"; }
+      else memo.style.display = "none";
+      document.getElementById("shotModal").classList.remove("hidden");
+    }
+    document.getElementById("modalCloseBtn").addEventListener("click", () => document.getElementById("shotModal").classList.add("hidden"));
+    document.getElementById("shotModal").addEventListener("click", (e) => { if (e.target.id === "shotModal") document.getElementById("shotModal").classList.add("hidden"); });
+    document.getElementById("modalDelBtn").addEventListener("click", () => {
+      if (!modalShotId) return;
+      localStorage.removeItem("hs:" + modalShotId);
+      modalShotId = null;
+      document.getElementById("shotModal").classList.add("hidden");
+      refreshAll();
+      showToast("인증샷을 삭제했어요.");
+    });
+
+    let activeWscope = sessionStorage.getItem("hk4:wscope") || "mine";
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function renderWeather() {
+      document.querySelectorAll(".mt-btn[data-wscope]").forEach(b => {
+        const act = b.dataset.wscope === activeWscope;
+        b.style.background = act ? "#5F6D4F" : "#313C33";
+        b.style.color = act ? "#FFFFFF" : "#C7CEC4";
+        b.style.borderColor = act ? "#7D8E6B" : "#445046";
+      });
+      const gpsBox = document.getElementById("wxGpsBox");
+      gpsBox.style.display = activeWscope === "gps" ? "block" : "none";
+      const regRow = document.getElementById("wxRegionRow");
+      regRow.innerHTML = "";
+      const keys = Object.keys(WEATHER_DATA).filter(k =>
+        activeWscope === "mine" ? WEATHER_DATA[k].scope === "mine" :
+        activeWscope === "nation" ? WEATHER_DATA[k].scope === "nation" : true
+      );
+      if (activeWscope !== "gps" && !keys.includes(activeWmt)) activeWmt = keys[0];
+      if (activeWscope !== "gps") {
+        regRow.style.display = "flex";
+        keys.forEach(k => {
+          const item = WEATHER_DATA[k];
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "mt-btn";
+          const act = k === activeWmt;
+          b.style.background = act ? "#43503F" : "#313C33";
+          b.style.color = act ? "#F6F4EE" : "#C7CEC4";
+          b.style.borderColor = act ? "#6D7C67" : "#445046";
+          b.textContent = item.scope === "nation" ? `${item.region} · ${item.short}` : item.short;
+          b.addEventListener("click", () => {
+            activeWmt = k;
+            sessionStorage.setItem("hk4:wmt", activeWmt);
+            renderWeather();
+          });
+          regRow.appendChild(b);
+        });
+      } else {
+        regRow.style.display = "none";
+      }
+      const w = WEATHER_DATA[activeWmt] || WEATHER_DATA.bukhan;
+      document.getElementById("wxHeroBox").innerHTML = `
+        <div class="wx-now">
+          <div><div class="wx-temp">${escapeHtml(w.temp)}</div><div class="wx-cond">${escapeHtml(w.feels)} · ${escapeHtml(w.cond)}</div></div>
+          <div class="wx-air">${escapeHtml(w.air).replace(/\n/g, "<br/>")}</div>
+        </div>
+      `;
+      document.getElementById("wxHourlyBox").innerHTML = w.hourly.map(x => `
+        <div style="background:var(--stone);border:1px solid var(--border);border-radius:10px;padding:7px 4px;text-align:center;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);">${escapeHtml(x.h)}</div>
+          <div style="font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--rust);margin:2px 0;">${escapeHtml(x.t)}</div>
+          <div style="font-size:10px;font-weight:700;color:var(--olive);">${escapeHtml(x.w)}</div>
+        </div>
+      `).join("");
+      document.getElementById("wxForecastTitle").textContent = `${w.label} 주간 7일`;
+      document.getElementById("wxSunInfo").textContent = w.sun;
+      document.getElementById("wxDaysBox").innerHTML = w.days.map(d => `
+        <div class="wx-day" style="grid-template-columns:70px 1fr auto;">
+          <div>
+            <div class="wx-day-date">${escapeHtml(d.d)}</div>
+            <div style="font-size:10px;font-weight:700;color:var(--muted);margin-top:1px;">${escapeHtml(d.sun)}</div>
+          </div>
+          <div>
+            <div class="wx-day-cond">${escapeHtml(d.c)}</div>
+            <span style="display:inline-block;margin-top:3px;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:${d.warn ? "var(--rust-bg)" : "var(--olive-light)"};color:${d.warn ? "var(--rust)" : "var(--olive)"};">${escapeHtml(d.badge)}</span>
+          </div>
+          <span class="wx-day-temp ${d.lo <= -12 ? "cold" : ""}">${d.lo}° / ${d.hi}°</span>
+        </div>
+      `).join("");
+      document.getElementById("wxAdviceBox").textContent = "⚠ " + w.advice;
+      updateBottomWxBar(activeWmt);
+    }
+    function updateBottomWxBar(mtId) {
+      const w = WEATHER_DATA[mtId] || WEATHER_DATA.bukhan;
+      document.getElementById("bottomWxText").textContent = `${w.short} ${w.temp} (${w.feels}) · ${w.cond.split("·")[0].trim()}`;
+      document.getElementById("bottomSunText").textContent = w.sun;
+    }
+    document.querySelectorAll(".mt-btn[data-wscope]").forEach(b => b.addEventListener("click", () => {
+      activeWscope = b.dataset.wscope;
+      sessionStorage.setItem("hk4:wscope", activeWscope);
+      renderWeather();
+    }));
+    document.getElementById("wxGpsBtn").addEventListener("click", () => {
+      const txt = document.getElementById("wxGpsText");
+      const pLink = document.getElementById("wxGpsPrompt");
+      if (!navigator.geolocation) {
+        txt.textContent = "이 기기/브라우저에서는 GPS 조회가 지원되지 않아요.";
+        return;
+      }
+      txt.textContent = "현재 위치 확인 중...";
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude, lon = pos.coords.longitude;
+        let best = "bukhan", bestKm = 99999;
+        Object.keys(WEATHER_DATA).forEach(k => {
+          const d = haversineKm(lat, lon, WEATHER_DATA[k].lat, WEATHER_DATA[k].lon);
+          if (d < bestKm) { bestKm = d; best = k; }
+        });
+        activeWmt = best;
+        sessionStorage.setItem("hk4:wmt", activeWmt);
+        txt.textContent = `내 좌표(${lat.toFixed(3)}, ${lon.toFixed(3)})에서 가장 가까운 산: ${WEATHER_DATA[best].short} (약 ${bestKm.toFixed(1)}km)`;
+        pLink.dataset.coord = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        pLink.style.display = "inline-flex";
+        renderWeather();
+      }, () => {
+        txt.textContent = "위치 권한이 꺼져 있어서 확인 못 했어. 앱/브라우저 위치 권한을 켜고 다시 눌러 줘!";
+      }, { timeout: 8000 });
+    });
+
+    // Gear scoped per space!
+    function gearKey(id) { return `gc:${activeSpace}:${id}`; }
+    function getCustomGear() {
+      const out = [];
+      const prefix = `ug:${activeSpace}:`;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) {
+          try { out.push(JSON.parse(localStorage.getItem(k))); } catch (_) {}
+        }
+      }
+      return out;
+    }
+    function renderGear() {
+      document.getElementById("gearTitle").textContent = `${spaceLabel(activeSpace)} 체크리스트`;
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === gearMode));
+      const all = [...BASE_GEAR, ...getCustomGear()];
+      const shown = all.filter(g => g.mode === gearMode);
+      let done = 0;
+      const box = document.getElementById("gearList");
+      box.innerHTML = "";
+      const groups = [];
+      const groupMap = {};
+      shown.forEach(g => {
+        const cat = g.cat || "내가 추가한 장비";
+        if (!groupMap[cat]) { groupMap[cat] = []; groups.push(cat); }
+        groupMap[cat].push(g);
+      });
+      groups.forEach(cat => {
+        const hdr = document.createElement("div");
+        hdr.style.cssText = "font-size:11px;font-weight:800;color:var(--olive);letter-spacing:0.03em;padding:8px 2px 3px;margin-top:4px;border-bottom:1px solid var(--border);";
+        hdr.textContent = cat;
+        box.appendChild(hdr);
+        groupMap[cat].forEach(g => {
+          const isDone = localStorage.getItem(gearKey(g.id)) === "1";
+          if (isDone) done++;
+          const row = document.createElement("div");
+          row.className = "gear-row";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "gear-btn" + (isDone ? " done" : "");
+          btn.innerHTML = `<span class="gear-left"><span class="chk">✓</span><span class="gear-name">${escapeHtml(g.n)}</span></span>${g.req ? `<span class="gear-tag">필수</span>` : ""}`;
+          btn.addEventListener("click", () => {
+            if (localStorage.getItem(gearKey(g.id)) === "1") localStorage.removeItem(gearKey(g.id));
+            else localStorage.setItem(gearKey(g.id), "1");
+            renderGear();
+          });
+          row.appendChild(btn);
+          if (g.custom) {
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn btn-ghost btn-sm";
+            del.textContent = "삭제";
+            del.addEventListener("click", () => {
+              localStorage.removeItem(`ug:${activeSpace}:${g.id}`);
+              localStorage.removeItem(gearKey(g.id));
+              renderGear();
+            });
+            row.appendChild(del);
+          }
+          box.appendChild(row);
+        });
+      });
+      const pct = shown.length ? Math.round((done / shown.length) * 100) : 0;
+      document.getElementById("gearSummary").textContent = `${done} / ${shown.length} 챙김 (${pct}%)`;
+      document.getElementById("gearFill").style.width = pct + "%";
+    }
+    document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => {
+      gearMode = b.dataset.mode;
+      sessionStorage.setItem("hk4:gmode", gearMode);
+      renderGear();
+    }));
+    document.getElementById("addGearBtn").addEventListener("click", () => {
+      const n = document.getElementById("newGearInput").value.trim();
+      if (!n) { showToast("장비 이름을 입력해 줘!"); return; }
+      const id = "cg-" + Date.now();
+      localStorage.setItem(`ug:${activeSpace}:${id}`, JSON.stringify({ id, mode: gearMode, n, req: false, custom: true }));
+      document.getElementById("newGearInput").value = "";
+      renderGear();
+      showToast("장비를 추가했어요!");
+    });
+    document.getElementById("resetGearBtn").addEventListener("click", () => {
+      const prefix = `gc:${activeSpace}:`;
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
+      renderGear();
+      showToast("현재 방 체크를 초기화했어요!");
+    });
+
+    // SOS / 119 산악구조 · GPS 좌표 및 신고 문구 (선택·길게 눌러 복사)
+    let lastSosLat = null, lastSosLon = null, lastSosAcc = null, lastSosNear = "";
+    function updateSosMsgBox() {
+      const box = document.getElementById("sosMsgBox");
+      const coord = lastSosLat !== null ? `${lastSosLat.toFixed(5)}, ${lastSosLon.toFixed(5)} (오차 ±${lastSosAcc}m)` : "[GPS 좌표 확인 전]";
+      const near = lastSosNear ? ` / 가까운 산: ${lastSosNear}` : "";
+      box.value = `[119 산악구조 요청] 좌표: ${coord}${near} / 인원: __명 / 상태: (부상·조난 내용)`;
+    }
+    function fetchSosGps() {
+      const cEl = document.getElementById("sosCoordText");
+      const mEl = document.getElementById("sosMetaText");
+      if (!navigator.geolocation) {
+        cEl.textContent = "GPS 미지원 환경";
+        mEl.textContent = "이 화면에서는 위치 기능을 쓸 수 없어요. 산악위치표지판 번호를 확인하세요.";
+        updateSosMsgBox();
+        return;
+      }
+      cEl.textContent = "위치 확인 중...";
+      mEl.textContent = "권한 팝업이 뜨면 '허용'을 눌러 주세요.";
+      const onOk = (pos) => {
+        lastSosLat = pos.coords.latitude;
+        lastSosLon = pos.coords.longitude;
+        lastSosAcc = Math.round(pos.coords.accuracy || 0);
+        let best = "bukhan", bestKm = 99999;
+        Object.keys(WEATHER_DATA).forEach(k => {
+          const d = haversineKm(lastSosLat, lastSosLon, WEATHER_DATA[k].lat, WEATHER_DATA[k].lon);
+          if (d < bestKm) { bestKm = d; best = k; }
+        });
+        lastSosNear = `${WEATHER_DATA[best].short} 방향 약 ${bestKm.toFixed(1)}km`;
+        cEl.textContent = `${lastSosLat.toFixed(5)}, ${lastSosLon.toFixed(5)}`;
+        mEl.textContent = `오차 ±${lastSosAcc}m · ${lastSosNear}`;
+        updateSosMsgBox();
+        showToast("현재 GPS 좌표를 확인했어요!");
+      };
+      const onFail = (err) => {
+        const code = err && err.code;
+        if (code === 1) {
+          cEl.textContent = "위치 권한 거부됨";
+          mEl.textContent = "폰 설정 → 피클 앱 → 위치 권한을 '앱 사용 중 허용'으로 켜 주세요.";
+        } else if (code === 2) {
+          cEl.textContent = "위치 신호 없음";
+          mEl.textContent = "GPS·위치 서비스를 켜고 창가나 야외에서 다시 눌러 주세요.";
+        } else if (code === 3) {
+          cEl.textContent = "확인 시간 초과";
+          mEl.textContent = "실내라 GPS 응답이 늦어요. 다시 눌러 보거나 야외에서 시도해 주세요.";
+        } else {
+          cEl.textContent = "위치 확인 실패";
+          mEl.textContent = (err && err.message) ? err.message : "잠시 후 다시 눌러 주세요.";
+        }
+        updateSosMsgBox();
+      };
+      navigator.geolocation.getCurrentPosition(onOk, (err) => {
+        if (err && err.code === 1) { onFail(err); return; }
+        mEl.textContent = "고정밀 GPS가 늦어 Wi-Fi/기지국으로 다시 찾는 중...";
+        navigator.geolocation.getCurrentPosition(onOk, onFail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+      }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 30000 });
+    }
+    document.getElementById("sosOpenBtn").addEventListener("click", () => {
+      document.getElementById("sosModal").classList.remove("hidden");
+      updateSosMsgBox();
+      if (lastSosLat === null) fetchSosGps();
+    });
+    document.getElementById("sosCloseBtn").addEventListener("click", () => {
+      document.getElementById("sosModal").classList.add("hidden");
+    });
+    document.getElementById("sosModal").addEventListener("click", (e) => {
+      if (e.target.id === "sosModal") document.getElementById("sosModal").classList.add("hidden");
+    });
+    document.getElementById("sosFetchBtn").addEventListener("click", fetchSosGps);
+    document.getElementById("sosSelectMsgBtn").addEventListener("click", () => {
+      updateSosMsgBox();
+      const box = document.getElementById("sosMsgBox");
+      box.focus();
+      box.select();
+      try { box.setSelectionRange(0, box.value.length); } catch (_) {}
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) {}
+      showToast(copied ? "신고 문구를 복사했어요!" : "문구를 선택했어요. 길게 눌러 복사하세요!");
+    });
+
+    // 산림청 100대 명산 공식 목록 (100개)
+    const FAMOUS_100 = [
+      { id: 1, n: "가리산", r: "강원" }, { id: 2, n: "가리왕산", r: "강원" },
+      { id: 3, n: "가야산", r: "경상" }, { id: 4, n: "가지산", r: "경상" },
+      { id: 5, n: "감악산", r: "수도권" }, { id: 6, n: "강천산", r: "전라" },
+      { id: 7, n: "계룡산", r: "충청" }, { id: 8, n: "계방산", r: "강원" },
+      { id: 9, n: "공작산", r: "강원" }, { id: 10, n: "관악산", r: "수도권" },
+      { id: 11, n: "구병산", r: "충청" }, { id: 12, n: "금산", r: "경상" },
+      { id: 13, n: "금수산", r: "충청" }, { id: 14, n: "금오산", r: "경상" },
+      { id: 15, n: "금정산", r: "경상" }, { id: 16, n: "깃대봉", r: "전라" },
+      { id: 17, n: "남산(경주)", r: "경상" }, { id: 18, n: "내연산", r: "경상" },
+      { id: 19, n: "내장산", r: "전라" }, { id: 20, n: "대둔산", r: "충청" },
+      { id: 21, n: "대암산", r: "강원" }, { id: 22, n: "대야산", r: "경상" },
+      { id: 23, n: "덕숭산(수덕산)", r: "충청" }, { id: 24, n: "덕유산", r: "전라" },
+      { id: 25, n: "덕항산", r: "강원" }, { id: 26, n: "도락산", r: "충청" },
+      { id: 27, n: "도봉산", r: "수도권" }, { id: 28, n: "두륜산", r: "전라" },
+      { id: 29, n: "두타산", r: "강원" }, { id: 30, n: "마니산", r: "수도권" },
+      { id: 31, n: "마이산", r: "전라" }, { id: 32, n: "명성산", r: "수도권" },
+      { id: 33, n: "명지산", r: "수도권" }, { id: 34, n: "모악산", r: "전라" },
+      { id: 35, n: "무등산", r: "전라" }, { id: 36, n: "무학산", r: "경상" },
+      { id: 37, n: "미륵산", r: "경상" }, { id: 38, n: "민주지산", r: "충청" },
+      { id: 39, n: "방장산", r: "전라" }, { id: 40, n: "방태산", r: "강원" },
+      { id: 41, n: "백덕산", r: "강원" }, { id: 42, n: "백암산", r: "전라" },
+      { id: 43, n: "백운산(광양)", r: "전라" }, { id: 44, n: "백운산(정선)", r: "강원" },
+      { id: 45, n: "백운산(포천)", r: "수도권" }, { id: 46, n: "변산", r: "전라" },
+      { id: 47, n: "북한산", r: "수도권" }, { id: 48, n: "비슬산", r: "경상" },
+      { id: 49, n: "삼악산", r: "강원" }, { id: 50, n: "서대산", r: "충청" },
+      { id: 51, n: "선운산", r: "전라" }, { id: 52, n: "설악산", r: "강원" },
+      { id: 53, n: "성인봉", r: "경상" }, { id: 54, n: "소백산", r: "경상" },
+      { id: 55, n: "소요산", r: "수도권" }, { id: 56, n: "속리산", r: "충청" },
+      { id: 57, n: "신불산", r: "경상" }, { id: 58, n: "연화산", r: "경상" },
+      { id: 59, n: "오대산", r: "강원" }, { id: 60, n: "오봉산", r: "강원" },
+      { id: 61, n: "용문산", r: "수도권" }, { id: 62, n: "용화산", r: "강원" },
+      { id: 63, n: "운문산", r: "경상" }, { id: 64, n: "운악산", r: "수도권" },
+      { id: 65, n: "운장산", r: "전라" }, { id: 66, n: "월악산", r: "충청" },
+      { id: 67, n: "월출산", r: "전라" }, { id: 68, n: "유명산", r: "수도권" },
+      { id: 69, n: "응봉산", r: "강원" }, { id: 70, n: "장안산", r: "전라" },
+      { id: 71, n: "재약산", r: "경상" }, { id: 72, n: "적상산", r: "전라" },
+      { id: 73, n: "점봉산", r: "강원" }, { id: 74, n: "조계산", r: "전라" },
+      { id: 75, n: "주왕산", r: "경상" }, { id: 76, n: "주흘산", r: "경상" },
+      { id: 77, n: "지리산", r: "전라" }, { id: 78, n: "지리산(통영)", r: "경상" },
+      { id: 79, n: "천관산", r: "전라" }, { id: 80, n: "천마산", r: "수도권" },
+      { id: 81, n: "천성산", r: "경상" }, { id: 82, n: "천태산", r: "충청" },
+      { id: 83, n: "청량산", r: "경상" }, { id: 84, n: "추월산", r: "전라" },
+      { id: 85, n: "축령산", r: "수도권" }, { id: 86, n: "치악산", r: "강원" },
+      { id: 87, n: "칠갑산", r: "충청" }, { id: 88, n: "태백산", r: "강원" },
+      { id: 89, n: "태화산", r: "강원" }, { id: 90, n: "팔공산", r: "경상" },
+      { id: 91, n: "팔봉산", r: "강원" }, { id: 92, n: "팔영산", r: "전라" },
+      { id: 93, n: "한라산", r: "제주" }, { id: 94, n: "화악산(중봉)", r: "수도권" },
+      { id: 95, n: "화왕산", r: "경상" }, { id: 96, n: "황매산", r: "경상" },
+      { id: 97, n: "황석산", r: "경상" }, { id: 98, n: "황악산", r: "경상" },
+      { id: 99, n: "황장산", r: "경상" }, { id: 100, n: "희양산", r: "경상" }
+    ];
+    let m100Region = sessionStorage.getItem("hk4:m100reg") || "전체";
+    let m100Query = "";
+    function getStampCount(sp) {
+      let c = 0;
+      const prefix = `m100:${sp}:`;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix) && localStorage.getItem(k) === "1") c++;
+      }
+      return c;
+    }
+    function renderFamous100() {
+      const done = getStampCount(activeSpace);
+      document.getElementById("m100Title").textContent = `${spaceLabel(activeSpace)} 100대 명산 도장판`;
+      document.getElementById("m100Count").textContent = `${done} / 100 완등 (${done}%)`;
+      document.getElementById("m100Fill").style.width = `${done}%`;
+      const regs = ["전체", "수도권", "강원", "충청", "전라", "경상", "제주"];
+      const rBar = document.getElementById("m100RegionBar");
+      rBar.innerHTML = "";
+      regs.forEach(reg => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm " + (m100Region === reg ? "" : "btn-ghost");
+        b.style.padding = "5px 9px";
+        b.style.fontSize = "11px";
+        const cnt = reg === "전체" ? 100 : FAMOUS_100.filter(x => x.r === reg).length;
+        b.textContent = `${reg} (${cnt})`;
+        b.addEventListener("click", () => {
+          m100Region = reg;
+          sessionStorage.setItem("hk4:m100reg", reg);
+          renderFamous100();
+        });
+        rBar.appendChild(b);
+      });
+      const q = m100Query.trim().toLowerCase();
+      const shown = FAMOUS_100.filter(m =>
+        (m100Region === "전체" || m.r === m100Region) &&
+        (!q || m.n.toLowerCase().includes(q) || m.r.toLowerCase().includes(q))
+      );
+      const grid = document.getElementById("m100Grid");
+      grid.innerHTML = "";
+      if (!shown.length) {
+        grid.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">검색 결과가 없어요.</div>`;
+        return;
+      }
+      shown.forEach(m => {
+        const key = `m100:${activeSpace}:${m.id}`;
+        const ok = localStorage.getItem(key) === "1";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.style.cssText = `min-height:48px;border-radius:10px;padding:6px 5px;text-align:center;cursor:pointer;font-family:inherit;border:1.5px ${ok ? "solid #43503F" : "solid #D6D2C8"};background:${ok ? "#43503F" : "#FFFFFF"};color:${ok ? "#F6F4EE" : "#222823"};`;
+        b.innerHTML = `<div style="font-size:12px;font-weight:800;line-height:1.15;">${ok ? "✓ " : ""}${escapeHtml(m.n)}</div><div style="font-size:9px;font-weight:700;opacity:${ok ? "0.85" : "0.6"};margin-top:2px;">#${m.id} · ${escapeHtml(m.r)}</div>`;
+        b.addEventListener("click", () => {
+          if (localStorage.getItem(key) === "1") localStorage.removeItem(key);
+          else {
+            localStorage.setItem(key, "1");
+            showToast(`"${m.n}" 완등 도장 쾅!`);
+          }
+          renderRank();
+        });
+        grid.appendChild(b);
+      });
+    }
+    document.getElementById("m100Search").addEventListener("input", (e) => {
+      m100Query = e.target.value || "";
+      renderFamous100();
+    });
+
+    let rankSort = sessionStorage.getItem("hk4:rsort") || "mt";
+    function getStatsForSpace(sp) {
+      const prefix = `s:${sp}:`;
+      const mts = new Set();
+      let shots = 0, km = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) {
+          try {
+            const d = JSON.parse(localStorage.getItem(k));
+            shots++;
+            if (d && d.mt) mts.add(d.mt);
+            km += parseFloat(d && d.dist) || 0;
+          } catch (_) {}
+        }
+      }
+      return { sp, mtCount: mts.size, shots, km: Math.round(km * 10) / 10 };
+    }
+    function renderRank() {
+      const members = getMembers();
+      const rows = members.map(m => ({ ...getStatsForSpace(m.id), name: m.name, locked: !!m.pinHash }));
+      const group = getStatsForSpace("group");
+      document.getElementById("rankGroupTotal").textContent = `공용 단체방 합계: ${group.mtCount}개 산 · 인증샷 ${group.shots}장 · ${group.km} km`;
+      rows.sort((a, b) => rankSort === "km" ? (b.km - a.km || b.mtCount - a.mtCount) : (b.mtCount - a.mtCount || b.km - a.km));
+      const maxVal = Math.max(1, ...rows.map(r => rankSort === "km" ? r.km : r.mtCount));
+      document.getElementById("rankSortMt").style.background = rankSort === "mt" ? "#5F6D4F" : "#313C33";
+      document.getElementById("rankSortMt").style.color = rankSort === "mt" ? "#fff" : "#C7CEC4";
+      document.getElementById("rankSortKm").style.background = rankSort === "km" ? "#5F6D4F" : "#313C33";
+      document.getElementById("rankSortKm").style.color = rankSort === "km" ? "#fff" : "#C7CEC4";
+      const medals = ["1ST", "2ND", "3RD", "4TH"];
+      const mColors = ["#C99F3B", "#B8C0BA", "#B5784B", "#5C665E"];
+      document.getElementById("rankBoardBox").innerHTML = rows.map((r, i) => {
+        const val = rankSort === "km" ? r.km : r.mtCount;
+        const pct = Math.min(100, Math.round((val / maxVal) * 100));
+        return `
+          <div style="background:#2B352D;border:1px solid #414D43;border-radius:11px;padding:9px 11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span style="font-family:var(--font-display);font-size:12px;font-weight:800;color:#111;background:${mColors[i]};padding:2px 6px;border-radius:5px;">${medals[i]}</span>
+                <span style="font-size:14px;font-weight:800;color:#F6F4EE;">${escapeHtml(r.name)}${r.locked ? " 🔒" : ""}</span>
+              </div>
+              <span style="font-family:var(--font-display);font-size:15px;font-weight:800;color:#EAE4D4;font-variant-numeric:tabular-nums;">${r.mtCount}산 · ${r.km}km</span>
+            </div>
+            <div style="height:6px;background:#1C241E;border-radius:999px;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${i === 0 ? "#C99F3B" : "#7A8C72"};border-radius:999px;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const cur = getStatsForSpace(activeSpace);
+      const curMtBest = Math.max(cur.mtCount, getStampCount(activeSpace));
+      document.getElementById("badgeTitle").textContent = `${spaceLabel(activeSpace)} 명산 도장`;
+      const mtBadges = [
+        { k: 1, t: "첫 정상", s: "1산" }, { k: 3, t: "산타", s: "3산" }, { k: 5, t: "워밍업", s: "5산" },
+        { k: 10, t: "10산 클럽", s: "10산" }, { k: 30, t: "산꾼", s: "30산" }, { k: 50, t: "하프 완등", s: "50산" },
+        { k: 100, t: "100대 명산", s: "100산" }
+      ];
+      const kmBadges = [
+        { k: 10, t: "첫 10km", s: "10km" }, { k: 50, t: "능선 러너", s: "50km" },
+        { k: 100, t: "백리 완주", s: "100km" }, { k: 300, t: "전설 크루", s: "300km" }
+      ];
+      let got = 0;
+      const drawBadge = (b, ok) => {
+        if (ok) got++;
+        return `
+          <div style="border-radius:11px;padding:9px 5px;text-align:center;border:1.5px ${ok ? "solid #43503F" : "dashed #CFCBC0"};background:${ok ? "#DCE1D8" : "#F3F1EC"};opacity:${ok ? "1" : "0.62"};">
+            <div style="font-family:var(--font-display);font-size:15px;font-weight:800;color:${ok ? "#222B24" : "#7A8078"};line-height:1.1;">${escapeHtml(b.s)}</div>
+            <div style="font-size:10px;font-weight:800;color:${ok ? "#43503F" : "#8A8F88"};margin-top:3px;">${escapeHtml(b.t)}</div>
+          </div>
+        `;
+      };
+      document.getElementById("mtBadgeGrid").innerHTML = mtBadges.map(b => drawBadge(b, curMtBest >= b.k)).join("");
+      document.getElementById("kmBadgeGrid").innerHTML = kmBadges.map(b => drawBadge(b, cur.km >= b.k)).join("");
+      document.getElementById("badgeSummary").textContent = `${got} / ${mtBadges.length + kmBadges.length} 달성`;
+      renderFamous100();
+    }
+    document.getElementById("rankSortMt").addEventListener("click", () => {
+      rankSort = "mt"; sessionStorage.setItem("hk4:rsort", "mt"); renderRank();
+    });
+    document.getElementById("rankSortKm").addEventListener("click", () => {
+      rankSort = "km"; sessionStorage.setItem("hk4:rsort", "km"); renderRank();
+    });
+
+    function refreshAll() {
+      renderSpaceBar();
+      updateGlobalStats();
+      renderMountainView();
+      renderGear();
+      renderWeather();
+      renderRank();
+    }
+
+    const now = new Date();
+    document.getElementById("shotDate").value =
+      now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+
+    renderWxPicks();
+    refreshAll();
+    switchMain(activeMain);
+
+    // Standalone web (GitHub Pages): the old Pickle prompt-scheme links become helpful toasts
+    const weatherNote = "최신 기상은 기상청 또는 피클 올리에게 요청해 주세요.";
+    document.getElementById("wxUpdateNote").addEventListener("click", () => showToast(weatherNote, 3600));
+    document.getElementById("wxGpsPrompt").addEventListener("click", (e) => {
+      const coord = e.currentTarget.dataset.coord;
+      showToast(coord ? `내 좌표(${coord}) · ${weatherNote}` : weatherNote, 3600);
+    });
+
+    // PWA: offline service worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
