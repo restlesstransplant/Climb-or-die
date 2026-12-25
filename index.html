@@ -905,8 +905,8 @@
       const el = document.getElementById("syncBadge");
       if (!el) return;
       if (state === "live") {
-        el.innerHTML = '<span style="color:#E0483B;">●</span> LIVE SYNC';
-        el.style.background = "#3A2C2A"; el.style.color = "#EAE4D4"; el.style.borderColor = "#7A423C";
+        el.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF453A;margin-right:5px;vertical-align:middle;box-shadow:0 0 6px #FF453A;"></span>LIVE SYNC';
+        el.style.background = "#3A2220"; el.style.color = "#FFEBE9"; el.style.borderColor = "#9E3B33";
       } else {
         el.textContent = "● LOCAL ONLY";
         el.style.background = "#313C33"; el.style.color = "#9EA89A"; el.style.borderColor = "#445046";
@@ -1594,9 +1594,12 @@
       return out;
     }
     function getAllMountains() {
-      return activeSpace === "group"
-        ? { ...MOUNTAINS, ...getCustomMountains() }
-        : { ...getCustomMountains() };
+      if (activeSpace !== "group") return { ...getCustomMountains() };
+      const base = {};
+      Object.keys(MOUNTAINS).forEach(id => {
+        if (localStorage.getItem(`um:_hide:group:${id}`) !== "1") base[id] = MOUNTAINS[id];
+      });
+      return { ...base, ...getCustomMountains() };
     }
 
     function getSpaceShots() {
@@ -1779,7 +1782,7 @@
       document.getElementById("mtInfoCard").innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div class="mt-name">${escapeHtml(m.name)} ${escapeHtml(m.peak)} <span class="mt-alt">${escapeHtml(m.alt)}</span></div>
-          ${m.custom ? `<button type="button" class="btn btn-ghost btn-sm" id="delMtBtn">삭제</button>` : ""}
+          <button type="button" class="btn btn-ghost btn-sm" id="delMtBtn">삭제</button>
         </div>
         <div class="mt-tags">
           <span class="tag">${escapeHtml(m.region)}</span>
@@ -1800,8 +1803,13 @@
 
       const delBtn = document.getElementById("delMtBtn");
       if (delBtn) delBtn.addEventListener("click", () => {
-        localStorage.removeItem(`um:${activeSpace}:${m.id}`);
-        localStorage.removeItem("um:" + m.id);
+        if (!confirm(`'${m.name}' 탭을 이 방에서 삭제할까요?`)) return;
+        if (m.custom) {
+          localStorage.removeItem(`um:${activeSpace}:${m.id}`);
+          localStorage.removeItem("um:" + m.id);
+        } else {
+          localStorage.setItem(`um:_hide:${activeSpace}:${m.id}`, "1");
+        }
         activeMt = Object.keys(getAllMountains())[0] || "";
         sessionStorage.setItem("hk4:mt", activeMt);
         refreshAll();
