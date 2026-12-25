@@ -440,10 +440,31 @@
       color: #2A312B;
       border: 1.5px solid #D4CFC2;
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-size: 13px;
       font-weight: 800;
       box-shadow: none;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.2;
+    }
+    #mtTabsRow .mt-date {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color: #6B746A;
+      letter-spacing: 0.02em;
+    }
+    #mtTabsRow .mt-btn.active .mt-date {
+      color: #9A4226;
+    }
+    #mtTabsRow .mt-row-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     #mtTabsRow .mt-btn.active {
       background: #FFFBF4;
@@ -794,6 +815,7 @@
     <div class="modal-card">
       <h3 class="modal-title" style="margin-bottom:10px;">새 산 추가하기</h3>
       <div class="form-grid">
+        <input type="date" id="newMtDate" class="form-full" aria-label="산행 날짜 (년-월-일)" />
         <input type="text" id="newMtName" placeholder="산 이름 (예: 용문산)" />
         <input type="text" id="newMtPeak" placeholder="정상명 (예: 가섭봉)" />
         <input type="text" id="newMtAlt" placeholder="고도 (예: 1,157m)" />
@@ -1616,8 +1638,8 @@
       const mtList = Object.values(allMts).sort((a, b) => {
         const aDates = shots.filter(s => s.mt === a.id).map(s => s.date || "").sort();
         const bDates = shots.filter(s => s.mt === b.id).map(s => s.date || "").sort();
-        const aKey = aDates.length ? aDates[sortOrder === "asc" ? 0 : aDates.length - 1] : "";
-        const bKey = bDates.length ? bDates[sortOrder === "asc" ? 0 : bDates.length - 1] : "";
+        const aKey = aDates.length ? aDates[sortOrder === "asc" ? 0 : aDates.length - 1] : (a.visitedDate || "");
+        const bKey = bDates.length ? bDates[sortOrder === "asc" ? 0 : bDates.length - 1] : (b.visitedDate || "");
         if (aKey && !bKey) return -1;
         if (!aKey && bKey) return 1;
         if (aKey && bKey) {
@@ -1627,11 +1649,15 @@
         return 0;
       });
       mtList.forEach(m => {
-        const cnt = shots.filter(s => s.mt === m.id).length;
+        const mtShots = shots.filter(s => s.mt === m.id);
+        const cnt = mtShots.length;
+        const shotDates = mtShots.map(s => s.date || "").filter(Boolean).sort();
+        const rawDate = shotDates.length ? shotDates[shotDates.length - 1] : (m.visitedDate || "");
+        const dispDate = rawDate ? rawDate.replace(/-/g, ".") : "";
         const b = document.createElement("button");
         b.type = "button";
         b.className = "mt-btn" + (m.id === activeMt ? " active" : "");
-        b.innerHTML = `${escapeHtml(m.name)} <span class="mt-badge">${cnt}</span>`;
+        b.innerHTML = `${dispDate ? `<span class="mt-date">${escapeHtml(dispDate)}</span>` : ""}<span class="mt-row-line">${escapeHtml(m.name)} <span class="mt-badge">${cnt}</span></span>`;
         b.addEventListener("click", () => {
           activeMt = m.id;
           sessionStorage.setItem("hk4:mt", activeMt);
@@ -1643,7 +1669,14 @@
       addBtn.type = "button";
       addBtn.className = "mt-btn mt-btn-add";
       addBtn.textContent = "＋ 산 추가";
-      addBtn.addEventListener("click", () => document.getElementById("addMtModal").classList.remove("hidden"));
+      addBtn.addEventListener("click", () => {
+        const dEl = document.getElementById("newMtDate");
+        if (dEl && !dEl.value) {
+          const d = new Date();
+          dEl.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+        document.getElementById("addMtModal").classList.remove("hidden");
+      });
       row.appendChild(addBtn);
     }
 
@@ -1651,6 +1684,7 @@
     document.getElementById("confirmAddMtBtn").addEventListener("click", () => {
       const name = document.getElementById("newMtName").value.trim();
       if (!name) { showToast("산 이름을 입력해 줘!"); return; }
+      const visitedDate = (document.getElementById("newMtDate").value || "").trim();
       const peak = document.getElementById("newMtPeak").value.trim() || "정상";
       const alt = document.getElementById("newMtAlt").value.trim() || "-";
       const region = document.getElementById("newMtRegion").value.trim() || "직접 추가";
@@ -1659,7 +1693,7 @@
       const courseTxt = document.getElementById("newMtCourse").value.trim();
       const id = "cm-" + Date.now();
       localStorage.setItem(`um:${activeSpace}:${id}`, JSON.stringify({
-        id, name, peak, alt, region, access: "직접 등록", dist, hours, gain: "-",
+        id, name, peak, alt, region, visitedDate, access: "직접 등록", dist, hours, gain: "-",
         level: "직접 기록", tags: ["추가한 산"],
         courses: courseTxt ? [courseTxt] : [`${name} ${peak} 코스`],
         warn: "하산 전 일몰 시간과 기상 상태를 꼭 확인하세요.",
@@ -1668,7 +1702,7 @@
       }));
       activeMt = id;
       sessionStorage.setItem("hk4:mt", id);
-      ["newMtName", "newMtPeak", "newMtAlt", "newMtRegion", "newMtDist", "newMtHrs", "newMtCourse"].forEach(k => document.getElementById(k).value = "");
+      ["newMtDate", "newMtName", "newMtPeak", "newMtAlt", "newMtRegion", "newMtDist", "newMtHrs", "newMtCourse"].forEach(k => document.getElementById(k).value = "");
       document.getElementById("addMtModal").classList.add("hidden");
       refreshAll();
       showToast(`${name} 탭을 추가했어요!`);

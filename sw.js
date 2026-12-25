@@ -1,4 +1,4 @@
-const CACHE_NAME = 'climb-or-die-v11';
+const CACHE_NAME = 'climb-or-die-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
