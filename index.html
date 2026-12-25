@@ -653,7 +653,6 @@
             <span id="wxGpsText">버튼을 누르면 현재 GPS 좌표로 가장 가까운 산의 주간 예보를 연결해요.</span>
             <button type="button" class="btn btn-sm" id="wxGpsBtn" style="flex:0 0 auto;background:#5F6D4F;color:#fff;border:0;">현재 위치 찾기</button>
           </div>
-          <button type="button" id="wxGpsPrompt" class="btn btn-sm wx-link" style="display:none;width:100%;border:0;margin-top:8px;background:#3A473C;color:#EAE4D4;">이 좌표 실시간 날씨 업데이트 요청</button>
         </div>
         <div id="wxHeroBox"></div>
       </div>
@@ -673,7 +672,6 @@
         </div>
         <div class="wx-days" id="wxDaysBox"></div>
         <div class="warn-line" id="wxAdviceBox" style="margin-top:10px;"></div>
-        <button type="button" class="btn wx-link" id="wxUpdateNote" style="width:100%;border:0;background:#3A473C;color:#EAE4D4;">최신 산악 날씨 업데이트 요청</button>
       </div>
     </section>
 
@@ -1731,7 +1729,6 @@
     }));
     document.getElementById("wxGpsBtn").addEventListener("click", () => {
       const txt = document.getElementById("wxGpsText");
-      const pLink = document.getElementById("wxGpsPrompt");
       if (!navigator.geolocation) {
         txt.textContent = "이 기기/브라우저에서는 GPS 조회가 지원되지 않아요.";
         return;
@@ -1747,8 +1744,6 @@
         activeWmt = best;
         sessionStorage.setItem("hk4:wmt", activeWmt);
         txt.textContent = `내 좌표(${lat.toFixed(3)}, ${lon.toFixed(3)})에서 가장 가까운 산: ${WEATHER_DATA[best].short} (약 ${bestKm.toFixed(1)}km)`;
-        pLink.dataset.coord = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-        pLink.style.display = "inline-flex";
         renderWeather();
       }, () => {
         txt.textContent = "위치 권한이 꺼져 있어서 확인 못 했어. 앱/브라우저 위치 권한을 켜고 다시 눌러 줘!";
@@ -1886,7 +1881,7 @@
         const code = err && err.code;
         if (code === 1) {
           cEl.textContent = "위치 권한 거부됨";
-          mEl.textContent = "폰 설정 → 피클 앱 → 위치 권한을 '앱 사용 중 허용'으로 켜 주세요.";
+          mEl.textContent = "브라우저(또는 폰 설정) → 위치 권한을 '허용'으로 켜 주세요.";
         } else if (code === 2) {
           cEl.textContent = "위치 신호 없음";
           mEl.textContent = "GPS·위치 서비스를 켜고 창가나 야외에서 다시 눌러 주세요.";
@@ -2149,14 +2144,6 @@
     renderWxPicks();
     refreshAll();
     switchMain(activeMain);
-
-    // Standalone web (GitHub Pages): the old Pickle prompt-scheme links become helpful toasts
-    const weatherNote = "최신 기상은 기상청 또는 피클 올리에게 요청해 주세요.";
-    document.getElementById("wxUpdateNote").addEventListener("click", () => showToast(weatherNote, 3600));
-    document.getElementById("wxGpsPrompt").addEventListener("click", (e) => {
-      const coord = e.currentTarget.dataset.coord;
-      showToast(coord ? `내 좌표(${coord}) · ${weatherNote}` : weatherNote, 3600);
-    });
 
     // PWA: offline service worker (force-check for new version on load)
     if ("serviceWorker" in navigator) {
