@@ -629,6 +629,10 @@
           </label>
 
           <div class="form-grid">
+            <div id="shotByWrap" class="form-full" style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
+              <label for="shotByMember" style="font-size:12px;font-weight:800;color:var(--slate);white-space:nowrap;">올린 멤버</label>
+              <select id="shotByMember" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:var(--ink);font-family:inherit;"></select>
+            </div>
             <input type="text" id="shotCourse" placeholder="코스 (예: 백운대 왕복)" />
             <input type="date" id="shotDate" />
             <div style="position:relative;display:flex;align-items:center;">
@@ -1834,6 +1838,19 @@
       });
 
       document.getElementById("shotFormTitle").textContent = `${spaceLabel(activeSpace)} · ${m.name} 인증샷`;
+      const byWrap = document.getElementById("shotByWrap");
+      const bySel = document.getElementById("shotByMember");
+      if (byWrap && bySel) {
+        if (activeSpace === "group") {
+          const prevVal = bySel.value || sessionStorage.getItem("hk4:lastBy") || "";
+          const mOpts = getMembers().map(mb => `<option value="${mb.id}">${escapeHtml(mb.name)}</option>`).join("");
+          bySel.innerHTML = `<option value="">단체 기록만 (랭킹 제외)</option>` + mOpts;
+          if ([...bySel.options].some(o => o.value === prevVal)) bySel.value = prevVal;
+          byWrap.style.display = "flex";
+        } else {
+          byWrap.style.display = "none";
+        }
+      }
       document.getElementById("albumGridTitle").textContent = `${m.name} 인증 사진첩 (${mtShots.length})`;
       document.getElementById("shotCourse").placeholder = `코스 (예: ${m.peak} 왕복)`;
       document.getElementById("shotDist").value = String(m.dist || 0);
@@ -1854,12 +1871,14 @@
           const card = document.createElement("div");
           card.className = "shot-card";
           const wxLabel = [s.wx, s.wxNote].filter(Boolean).join(" · ") || "날씨 미기록";
+          const byObj = s.by ? getMembers().find(mb => mb.id === s.by) : null;
+          const byLabel = (s.space === "group" && byObj) ? ` · ${byObj.name}` : "";
           card.innerHTML = `
             <div class="shot-img-wrap">
               ${s.img ? `<img src="${s.img}" alt="${escapeHtml(s.course || m.name)}" />` : `<span style="font-size:12px;font-weight:800;color:var(--muted);">${escapeHtml(m.peak)}</span>`}
             </div>
             <div class="shot-title">${escapeHtml(s.course || m.peak)}</div>
-            <div class="shot-meta">${escapeHtml(s.date || "")} · ${s.dist || 0}km</div>
+            <div class="shot-meta">${escapeHtml(s.date || "")} · ${s.dist || 0}km${escapeHtml(byLabel)}</div>
             <div class="shot-wx">${escapeHtml(wxLabel)}</div>
           `;
           card.addEventListener("click", () => openModal(s, m.name));
@@ -1926,9 +1945,12 @@
         const pubUrl = await uploadShotPhoto(id, pendingImgBlob);
         if (pubUrl) imgField = pubUrl;
       }
+      const bySel = document.getElementById("shotByMember");
+      const byVal = activeSpace === "group" ? ((bySel && bySel.value) || "") : activeSpace;
+      if (activeSpace === "group" && byVal) sessionStorage.setItem("hk4:lastBy", byVal);
       try {
         localStorage.setItem("hs:" + id, JSON.stringify({
-          id, space: activeSpace, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: imgField, created: Date.now()
+          id, space: activeSpace, by: byVal, mt: m.id, course, date, dist, hrs, wx: selectedWx, wxNote, memo, img: imgField, created: Date.now()
         }));
       } catch (_) { showToast("저장 공간이 부족해요. 예전 사진 몇 장을 지워 줘!"); return; }
       pendingImg = "";
@@ -1950,8 +1972,10 @@
       if (s.img) { img.src = s.img; img.style.display = "block"; }
       else img.style.display = "none";
       const wxLine = [s.wx, s.wxNote].filter(Boolean).join(" · ");
+      const byObj = s.by ? getMembers().find(mb => mb.id === s.by) : null;
+      const byTxt = (s.space === "group" && byObj) ? ` · ${byObj.name}` : "";
       document.getElementById("modalTitle").textContent = `${mtName} · ${s.course || ""}`;
-      document.getElementById("modalMeta").textContent = `${spaceLabel(s.space || "group")} · ${s.date || ""} · ${s.dist || 0}km · ${s.hrs || 0}시간` + (wxLine ? ` · ${wxLine}` : "");
+      document.getElementById("modalMeta").textContent = `${spaceLabel(s.space || "group")}${byTxt} · ${s.date || ""} · ${s.dist || 0}km · ${s.hrs || 0}시간` + (wxLine ? ` · ${wxLine}` : "");
       const memo = document.getElementById("modalMemo");
       if (s.memo) { memo.textContent = s.memo; memo.style.display = "block"; }
       else memo.style.display = "none";
@@ -2396,7 +2420,9 @@
           try {
             const d = JSON.parse(localStorage.getItem(k));
             const dsp = (d && d.space) || "group";
-            if (dsp !== sp) continue;
+            const dby = (d && d.by) || "";
+            const match = (sp === "group") ? (dsp === "group") : (dsp === sp || (dsp === "group" && dby === sp));
+            if (!match) continue;
             shots++;
             if (d && d.mt) mts.add(d.mt);
             const hk = `${(d && d.mt) || "mt"}|${(d && d.date) || ""}`;
