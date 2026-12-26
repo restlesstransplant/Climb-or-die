@@ -857,6 +857,34 @@
     </div>
   </div>
 
+  <!-- 산 정보 수정 모달 -->
+  <div id="editMtModal" class="overlay hidden" role="dialog" aria-label="산 정보 수정">
+    <div class="modal-card">
+      <h3 class="modal-title" style="margin-bottom:4px;">산 정보 수정</h3>
+      <div class="modal-meta" id="editMtMeta" style="margin-bottom:8px;"></div>
+      <div class="form-grid">
+        <input type="date" id="editMtDate" class="form-full" aria-label="산행 날짜 (년-월-일)" />
+        <input type="text" id="editMtName" placeholder="산 이름 (예: 용문산)" />
+        <input type="text" id="editMtPeak" placeholder="정상명 (예: 가섭봉)" />
+        <input type="text" id="editMtAlt" placeholder="고도 (예: 1,157m)" />
+        <input type="text" id="editMtRegion" placeholder="지역 (예: 경기 양평)" />
+        <div style="position:relative;display:flex;align-items:center;">
+          <input type="number" id="editMtDist" step="0.1" placeholder="거리" style="width:100%;padding-right:34px;" />
+          <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">km</span>
+        </div>
+        <div style="position:relative;display:flex;align-items:center;">
+          <input type="number" id="editMtHrs" step="0.5" placeholder="소요" style="width:100%;padding-right:30px;" />
+          <span style="position:absolute;right:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;">hr</span>
+        </div>
+        <textarea id="editMtCourse" class="form-full" placeholder="대표 코스 / 주차 / 주의 메모 (한 줄에 코스 하나)"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+        <button type="button" class="btn btn-ghost" id="cancelEditMtBtn">취소</button>
+        <button type="button" class="btn" id="confirmEditMtBtn">수정 저장</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 사진 크게 보기 / 수정 모달 -->
   <div id="shotModal" class="overlay hidden" role="dialog" aria-label="인증샷 상세">
     <div class="modal-card">
@@ -1647,11 +1675,21 @@
       }
       return out;
     }
+    function getMountainOverride(id) {
+      const raw = localStorage.getItem(`um:_edit:${activeSpace}:${id}`);
+      if (!raw) return null;
+      try {
+        const o = JSON.parse(raw);
+        return (o && typeof o === "object") ? o : null;
+      } catch (_) { return null; }
+    }
     function getAllMountains() {
       if (activeSpace !== "group") return { ...getCustomMountains() };
       const base = {};
       Object.keys(MOUNTAINS).forEach(id => {
-        if (localStorage.getItem(`um:_hide:group:${id}`) !== "1") base[id] = MOUNTAINS[id];
+        if (localStorage.getItem(`um:_hide:group:${id}`) === "1") return;
+        const ov = getMountainOverride(id);
+        base[id] = ov ? { ...MOUNTAINS[id], ...ov, id, custom: false, edited: true } : MOUNTAINS[id];
       });
       return { ...base, ...getCustomMountains() };
     }
@@ -1776,6 +1814,66 @@
       showToast(`${name} 탭을 추가했어요!`);
     });
 
+    // ===== v19 · 산 정보 수정 (기본 제공 산은 override, 직접 추가한 산은 원본 키 갱신 · id 유지) =====
+    let editingMtId = null;
+    function openEditMtModal(id) {
+      const m = getAllMountains()[id];
+      if (!m) return;
+      editingMtId = id;
+      document.getElementById("editMtMeta").textContent =
+        `${spaceLabel(activeSpace)} · 이름·코스를 바꿔도 인증샷과 랭킹은 그대로 연결돼요.`;
+      document.getElementById("editMtDate").value = m.visitedDate || "";
+      document.getElementById("editMtName").value = m.name || "";
+      document.getElementById("editMtPeak").value = m.peak || "";
+      document.getElementById("editMtAlt").value = m.alt || "";
+      document.getElementById("editMtRegion").value = m.region || "";
+      document.getElementById("editMtDist").value = (m.dist !== undefined && m.dist !== null) ? String(m.dist) : "";
+      document.getElementById("editMtHrs").value = (m.hours !== undefined && m.hours !== null) ? String(m.hours) : "";
+      document.getElementById("editMtCourse").value = (m.courses || []).join("\n");
+      document.getElementById("editMtModal").classList.remove("hidden");
+    }
+    function closeEditMtModal() {
+      editingMtId = null;
+      document.getElementById("editMtModal").classList.add("hidden");
+    }
+    document.getElementById("cancelEditMtBtn").addEventListener("click", closeEditMtModal);
+    document.getElementById("editMtModal").addEventListener("click", (e) => {
+      if (e.target.id === "editMtModal") closeEditMtModal();
+    });
+    document.getElementById("confirmEditMtBtn").addEventListener("click", () => {
+      if (!editingMtId) return;
+      const m = getAllMountains()[editingMtId];
+      if (!m) { closeEditMtModal(); return; }
+      const name = document.getElementById("editMtName").value.trim();
+      if (!name) { showToast("산 이름을 입력해 줘!"); return; }
+      const visitedDate = (document.getElementById("editMtDate").value || "").trim();
+      const peak = document.getElementById("editMtPeak").value.trim() || m.peak || "정상";
+      const alt = document.getElementById("editMtAlt").value.trim() || m.alt || "-";
+      const region = document.getElementById("editMtRegion").value.trim() || m.region || "직접 추가";
+      const distRaw = document.getElementById("editMtDist").value.trim();
+      const dist = distRaw === "" ? (parseFloat(m.dist) || 0) : (parseFloat(distRaw) || 0);
+      const hrsRaw = document.getElementById("editMtHrs").value.trim();
+      const hours = hrsRaw === "" ? (parseFloat(m.hours) || 3) : (parseFloat(hrsRaw) || 3);
+      const courseLines = document.getElementById("editMtCourse").value
+        .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const courses = courseLines.length ? courseLines : [`${name} ${peak} 코스`];
+      if (m.custom) {
+        const updated = { ...m, id: m.id, name, peak, alt, region, visitedDate, dist, hours, courses, custom: true };
+        const raw = JSON.stringify(updated);
+        localStorage.setItem(`um:${activeSpace}:${m.id}`, raw);
+        if (activeSpace === "group" && localStorage.getItem("um:" + m.id) !== null) {
+          localStorage.setItem("um:" + m.id, raw);
+        }
+      } else {
+        // 기본 제공 산(북한산·관악산): id·태그·주의문구는 그대로 두고 수정한 값만 override로 덮어씀
+        const override = { id: m.id, name, peak, alt, region, visitedDate, dist, hours, courses };
+        localStorage.setItem(`um:_edit:${activeSpace}:${m.id}`, JSON.stringify(override));
+      }
+      closeEditMtModal();
+      refreshAll();
+      showToast(`${name} 정보를 수정했어요!`);
+    });
+
     function switchMain(main) {
       activeMain = main;
       sessionStorage.setItem("hk4:main", main);
@@ -1892,8 +1990,11 @@
 
       document.getElementById("mtInfoCard").innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div class="mt-name">${escapeHtml(m.name)} ${escapeHtml(m.peak)} <span class="mt-alt">${escapeHtml(m.alt)}</span></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="delMtBtn">삭제</button>
+          <div class="mt-name" style="min-width:0;flex:1;">${escapeHtml(m.name)} ${escapeHtml(m.peak)} <span class="mt-alt">${escapeHtml(m.alt)}</span></div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-ghost btn-sm" id="editMtBtn" style="border-color:#43503F;color:#222B24;">수정</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="delMtBtn">삭제</button>
+          </div>
         </div>
         <div class="mt-tags">
           <span class="tag">${escapeHtml(m.region)}</span>
@@ -1912,6 +2013,9 @@
         <div class="warn-line">⚠ ${escapeHtml(m.warn || "")}</div>
       `;
 
+      const editBtn = document.getElementById("editMtBtn");
+      if (editBtn) editBtn.addEventListener("click", () => openEditMtModal(m.id));
+
       const delBtn = document.getElementById("delMtBtn");
       if (delBtn) delBtn.addEventListener("click", () => {
         if (!confirm(`'${m.name}' 탭을 이 방에서 삭제할까요?`)) return;
@@ -1920,6 +2024,7 @@
           localStorage.removeItem("um:" + m.id);
         } else {
           localStorage.setItem(`um:_hide:${activeSpace}:${m.id}`, "1");
+          localStorage.removeItem(`um:_edit:${activeSpace}:${m.id}`);
         }
         activeMt = Object.keys(getAllMountains())[0] || "";
         sessionStorage.setItem("hk4:mt", activeMt);
